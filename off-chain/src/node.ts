@@ -9,6 +9,7 @@ import {
   YaciProvider,
 } from "@meshsdk/core";
 
+import { fetchGenesis, fetchLatestBlock } from "./chain.js";
 import { GiftCardContract } from "./contract.js";
 import { chainTime, ProtocolSettings, type SettingsDeployment } from "./settings.js";
 
@@ -37,8 +38,7 @@ const demeterUrl = (network: Network, apiKey: string) =>
 export type ChainProvider = BlockfrostProvider | YaciProvider;
 
 export type ProviderConfig =
-  | { kind: "yaci"; url: string; adminUrl?: string }
-  | { kind: "blockfrost"; url: string };
+  { kind: "yaci"; url: string; adminUrl?: string } | { kind: "blockfrost"; url: string };
 
 export type GiftCardEnv = {
   network: Network;
@@ -47,9 +47,7 @@ export type GiftCardEnv = {
   mnemonic: string[];
 };
 
-export type EnvResult =
-  | { ok: true; env: GiftCardEnv }
-  | { ok: false; missing: string[] };
+export type EnvResult = { ok: true; env: GiftCardEnv } | { ok: false; missing: string[] };
 
 /**
  * Load configuration from the environment. Reads the given dotenv files (the
@@ -60,22 +58,19 @@ export type EnvResult =
  * Connecting to a local devnet (INDEXER_URL set): requires MNEMONIC.
  * Connecting to Demeter (INDEXER_URL absent): requires DEMETER_API_KEY and
  * MNEMONIC. CARDANO_NETWORK is optional (preview | preprod | mainnet;
- * default preview).
+ * default preprod).
  */
-export function loadEnv(
-  envFiles = ["../.env", ".env.local", ".env"],
-): EnvResult {
+export function loadEnv(envFiles = ["../.env", ".env.local", ".env"]): EnvResult {
   for (const path of envFiles) {
     if (existsSync(path)) loadDotenv({ path, override: false });
   }
 
-  const network = (process.env.CARDANO_NETWORK ?? "preview") as Network;
+  const network = (process.env.CARDANO_NETWORK ?? "preprod") as Network;
   const mnemonicRaw = process.env.MNEMONIC ?? "";
   const indexerUrl = (process.env.INDEXER_URL ?? "").trim();
 
   const missing: string[] = [];
-  if (!(network in NETWORK_IDS))
-    missing.push("CARDANO_NETWORK (one of preview|preprod|mainnet)");
+  if (!(network in NETWORK_IDS)) missing.push("CARDANO_NETWORK (one of preview|preprod|mainnet)");
 
   // The connection seam: a local devnet (INDEXER_URL) wins over Demeter.
   let provider: ProviderConfig;
@@ -87,7 +82,7 @@ export function loadEnv(
     if (!apiKey) missing.push("DEMETER_API_KEY (or start a local devnet: INDEXER_URL)");
     provider = {
       kind: "blockfrost",
-      url: demeterUrl(network in NETWORK_IDS ? network : "preview", apiKey),
+      url: demeterUrl(network in NETWORK_IDS ? network : "preprod", apiKey),
     };
   }
 
@@ -135,19 +130,14 @@ export async function resolveNetwork(
   let epochLength = 432000;
   let magic: number | undefined;
   try {
-    const genesis = await provider.get("genesis");
-    if (Number(genesis?.slot_length) > 0) slotLengthMs = Number(genesis.slot_length) * 1000;
-    if (Number(genesis?.epoch_length) > 0) epochLength = Number(genesis.epoch_length);
-    if (Number.isSafeInteger(genesis?.network_magic)) magic = genesis.network_magic;
+    const genesis = await fetchGenesis(provider);
+    if (genesis.slotLength !== undefined) slotLengthMs = genesis.slotLength * 1000;
+    if (genesis.epochLength !== undefined) epochLength = genesis.epochLength;
+    magic = genesis.networkMagic;
   } catch {
     // No genesis endpoint (Yaci Store): keep the devnet default of 1 s slots.
   }
-  const block = await provider.get("blocks/latest");
-  const slot = Number(block?.slot);
-  const time = Number(block?.time);
-  if (!Number.isFinite(slot) || !Number.isFinite(time)) {
-    throw new Error("The devnet returned no latest block to derive its slot timing");
-  }
+  const { slot, time } = await fetchLatestBlock(provider);
   return customNetwork({
     name: "devnet",
     magic,
@@ -169,10 +159,7 @@ export function loadDeployment(path = DEPLOYMENT_FILE): SettingsDeployment | nul
   return JSON.parse(readFileSync(path, "utf-8")) as SettingsDeployment;
 }
 
-export function saveDeployment(
-  deployment: SettingsDeployment,
-  path = DEPLOYMENT_FILE,
-): void {
+export function saveDeployment(deployment: SettingsDeployment, path = DEPLOYMENT_FILE): void {
   writeFileSync(path, `${JSON.stringify(deployment, null, 2)}\n`);
 }
 

@@ -78,7 +78,7 @@ async function poll<T>(
     // A fresh throwaway wallet — no seed phrase needed, the devnet faucet funds
     // it. (brew() returns the mnemonic words; tolerate string or string[].)
     const brewed = MeshWallet.brew();
-    const words = Array.isArray(brewed) ? brewed : String(brewed).split(" ");
+    const words = Array.isArray(brewed) ? brewed : brewed.split(" ");
     const wallet = new MeshWallet({
       networkId: 0,
       fetcher: provider,
@@ -138,15 +138,15 @@ async function poll<T>(
     await create.submit();
     await waitForTx(provider, create.txHash);
     const giftUtxo = await contract.getGiftCardUtxo(create.txHash);
-    expect(giftUtxo, "the create tx should produce a gift-card UTxO").toBeDefined();
+    if (giftUtxo === undefined) throw new Error("the create tx should produce a gift-card UTxO");
 
     // Paused: the redeem validator rejects the spend (script evaluation fails).
     await setPaused(true);
-    await expect(contract.redeemGiftCard(giftUtxo!)).rejects.toThrow();
+    await expect(contract.redeemGiftCard(giftUtxo)).rejects.toThrow();
 
     // Unpaused: redeeming works again.
     await setPaused(false);
-    const redeem = await contract.redeemGiftCard(giftUtxo!);
+    const redeem = await contract.redeemGiftCard(giftUtxo);
     await redeem.sign();
     await redeem.submit();
     await waitForTx(provider, redeem.txHash);

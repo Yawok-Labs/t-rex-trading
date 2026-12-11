@@ -1,17 +1,21 @@
-import {
-  applyParamsToScript,
-  builtinByteString,
+import type {
   BuiltinByteString,
   BuiltTx,
-  deserializeDatum,
   IFetcher,
   Integer,
   ISubmitter,
   List,
+  NetworkInput,
+  TxWallet,
+  UTxO,
+} from "@meshsdk/core";
+import {
+  applyParamsToScript,
+  builtinByteString,
+  deserializeDatum,
   mConStr0,
   mConStr1,
   mint,
-  NetworkInput,
   output,
   outputReference,
   referenceInput,
@@ -19,11 +23,10 @@ import {
   spend,
   stringToHex,
   TxBuilder,
-  TxWallet,
-  UTxO,
 } from "@meshsdk/core";
 
 import { bundledBlueprint } from "./blueprint.generated.js";
+import { requireInlineDatum } from "./chain.js";
 
 // Core, framework-agnostic bindings for the GiftCard contract, gated by the
 // contracts-library Settings protocol (beta). This module has no Node-only
@@ -97,9 +100,7 @@ export function findValidator(blueprint: Blueprint, suffix: string): string {
   );
   if (!validator) {
     const known = blueprint.validators.map((v) => v.title).join(", ");
-    throw new Error(
-      `Validator "${suffix}" not found in blueprint. Available: ${known}`,
-    );
+    throw new Error(`Validator "${suffix}" not found in blueprint. Available: ${known}`);
   }
   return validator.compiledCode;
 }
@@ -197,11 +198,7 @@ export class GiftCardContract {
   }
 
   /** Apply the (token name, seed UTxO) parameters to the one-shot mint policy. */
-  private giftCardCbor(
-    tokenNameHex: string,
-    utxoTxHash: string,
-    utxoTxId: number,
-  ): string {
+  private giftCardCbor(tokenNameHex: string, utxoTxHash: string, utxoTxId: number): string {
     return applyParamsToScript(
       this.giftCardCompiledCode,
       [builtinByteString(tokenNameHex), outputReference(utxoTxHash, utxoTxId)],
@@ -229,11 +226,7 @@ export class GiftCardContract {
    */
   getScripts(tokenName: string, seedUtxo: SeedUtxo): GiftCardScripts {
     const tokenNameHex = stringToHex(tokenName);
-    const giftCardScript = this.giftCardCbor(
-      tokenNameHex,
-      seedUtxo.txHash,
-      seedUtxo.outputIndex,
-    );
+    const giftCardScript = this.giftCardCbor(tokenNameHex, seedUtxo.txHash, seedUtxo.outputIndex);
     const policyId = resolveScriptHash(giftCardScript, LANGUAGE_VERSION);
     const redeemScript = this.redeemCbor(tokenNameHex, policyId);
     return {
@@ -255,10 +248,7 @@ export class GiftCardContract {
    * transaction: `await built.sign()` then `await built.submit()` (the wallet
    * signs), or hand `built.tx` to your own signer.
    */
-  createGiftCard = async (
-    tokenName: string,
-    giftValue: GiftValue,
-  ): Promise<BuiltTx> => {
+  createGiftCard = async (tokenName: string, giftValue: GiftValue): Promise<BuiltTx> => {
     // The one-shot policy is parameterised by a UTxO the transaction spends,
     // so the token can never be minted again: take one of the wallet's.
     const { utxos } = await this.builder.readPayer(this.wallet);
@@ -307,9 +297,7 @@ export class GiftCardContract {
       );
     }
 
-    const inlineDatum = deserializeDatum<List>(
-      giftCardUtxo.output.plutusData!,
-    ).list;
+    const inlineDatum = deserializeDatum<List>(requireInlineDatum(giftCardUtxo)).list;
     const paramTxHash = (inlineDatum[0] as BuiltinByteString).bytes;
     const paramTxId = Number((inlineDatum[1] as Integer).int);
     const tokenNameHex = (inlineDatum[2] as BuiltinByteString).bytes;

@@ -29,9 +29,7 @@ import { launchSettings } from "./settings.js";
 async function printStatus(): Promise<void> {
   if (!hasBundledBlueprint()) {
     console.log("No blueprint bundled.");
-    console.log(
-      "Build the on-chain component first:  just -f ../on-chain/Justfile build",
-    );
+    console.log("Build the on-chain component first:  just -f ../on-chain/Justfile build");
     return;
   }
 
@@ -70,15 +68,13 @@ async function printStatus(): Promise<void> {
 function requireEnv(): GiftCardEnv {
   if (!hasBundledBlueprint()) {
     throw new Error(
-      "No blueprint bundled. Build on-chain first: " +
-        "just -f ../on-chain/Justfile build",
+      "No blueprint bundled. Build on-chain first: " + "just -f ../on-chain/Justfile build",
     );
   }
   const env = loadEnv();
   if (!env.ok) {
     throw new Error(
-      `Missing required configuration: ${env.missing.join(", ")}. ` +
-        "See .env.example.",
+      `Missing required configuration: ${env.missing.join(", ")}. ` + "See .env.example.",
     );
   }
   return env.env;
@@ -186,9 +182,7 @@ async function redeem(createTxHash: string): Promise<void> {
 
   const giftCardUtxo = await contract.getGiftCardUtxo(createTxHash);
   if (giftCardUtxo === undefined) {
-    throw new Error(
-      `No gift-card UTxO (output with an inline datum) found in tx ${createTxHash}.`,
-    );
+    throw new Error(`No gift-card UTxO (output with an inline datum) found in tx ${createTxHash}.`);
   }
 
   const built = await contract.redeemGiftCard(giftCardUtxo);
@@ -223,18 +217,22 @@ async function main(): Promise<void> {
     case "unpause":
       await setPaused(false);
       break;
-    case "create":
-      if (args.length < 2) {
+    case "create": {
+      const [tokenName, lovelace] = args;
+      if (tokenName === undefined || lovelace === undefined) {
         throw new Error("usage: create <tokenName> <lovelace>");
       }
-      await create(args[0]!, args[1]!);
+      await create(tokenName, lovelace);
       break;
-    case "redeem":
-      if (args.length < 1) {
+    }
+    case "redeem": {
+      const [createTxHash] = args;
+      if (createTxHash === undefined) {
         throw new Error("usage: redeem <createTxHash>");
       }
-      await redeem(args[0]!);
+      await redeem(createTxHash);
       break;
+    }
     default:
       throw new Error(
         `Unknown command "${command}". ` +
@@ -243,7 +241,7 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((err) => {
+main().catch((err: unknown) => {
   console.error(err instanceof Error ? err.message : err);
   process.exit(1);
 });
