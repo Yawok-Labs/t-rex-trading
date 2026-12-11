@@ -26,6 +26,17 @@ build: _install
 test: _install
     @npm run --silent test
 
+# ESLint (type-aware), the strict type check (sources and tests) and Prettier
+# over the whole repository.
+lint: _install
+    @npm run --silent lint
+    @npm run --silent typecheck
+    @npm run --silent format:check
+
+# Rewrite files with Prettier.
+format: _install
+    @npm run --silent format
+
 # Status: the loaded blueprint, env readiness and the current Settings value.
 dev: _install
     npm run start
@@ -58,3 +69,25 @@ redeem txhash: _install
 
 clean:
     @rm -rf node_modules dist
+
+# --- Minswap V2 spike (preprod; ADA -> MIN with the MNEMONIC wallet) ---
+
+# Address and balance of the MNEMONIC wallet.
+minswap-wallet: _install
+    npx tsx src/minswap/cli.ts wallet
+
+# Quote an ADA -> MIN swap against the live ADA/MIN pool. Read-only.
+minswap-quote ada slippage_bps="100": _install
+    npx tsx src/minswap/cli.ts quote {{ada}} {{slippage_bps}}
+
+# Place a SwapExactIn order (capped at 50 ADA). A batcher executes it later.
+minswap-swap ada slippage_bps="100": _install
+    npx tsx src/minswap/cli.ts swap {{ada}} {{slippage_bps}}
+
+# Pending, executed or cancelled: the order created by <txhash>.
+minswap-status txhash: _install
+    npx tsx src/minswap/cli.ts status {{txhash}}
+
+# Cancel the pending order created by <txhash> (the wallet must be its canceller).
+minswap-cancel txhash: _install
+    npx tsx src/minswap/cli.ts cancel {{txhash}}

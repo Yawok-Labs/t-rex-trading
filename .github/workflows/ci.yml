@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AIKEN_VERSION: v1.1.24
+  YACI_DEVKIT_VERSION: 0.12.0
+
+jobs:
+  lint:
+    name: Lint and type check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: extractions/setup-just@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: off-chain/package-lock.json
+
+      - uses: aiken-lang/setup-aiken@v1
+        with:
+          version: ${{ env.AIKEN_VERSION }}
+
+      - name: Install off-chain dependencies
+        run: npm ci --no-fund --no-audit
+        working-directory: off-chain
+
+      - name: Build (produces the blueprint the type check reads)
+        run: just build
+
+      - name: Lint
+        run: just lint
+
+  test:
+    name: Build and test (incl. devnet end-to-end)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: extractions/setup-just@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: off-chain/package-lock.json
+
+      - uses: aiken-lang/setup-aiken@v1
+        with:
+          version: ${{ env.AIKEN_VERSION }}
+
+      # yaci-cli and yaci-store are JVM services.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install yaci-devkit
+        run: npm install -g "@bloxbean/yaci-devkit@${YACI_DEVKIT_VERSION}"
+
+      # Downloads only; never cache generated clusters, configuration or PID files.
+      - name: Cache yaci-cli downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.yaci-cli/cardano-node
+            ~/.yaci-cli/components
+          key: yaci-downloads-${{ runner.os }}-${{ runner.arch }}-${{ env.YACI_DEVKIT_VERSION }}
+
+      - name: Install off-chain dependencies
+        run: npm ci --no-fund --no-audit
+        working-directory: off-chain
+
+      - name: Build
+        run: just build
+
+      - name: Test
+        # Turn the devnet's graceful skip into a failure: a green run must
+        # prove the end-to-end test actually ran against a live devnet.
+        env:
+          CARDANO_INIT_REQUIRE_DEVNET: "1"
+        run: just test
+
+      - name: Preserve devnet diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: devnet-diagnostics
+          include-hidden-files: true
+          path: devnet/.yaci-devnet.log
+          if-no-files-found: ignore
+          retention-days: 7

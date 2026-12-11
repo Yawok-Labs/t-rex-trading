@@ -33,7 +33,19 @@ test-integration:
     @echo '{{BOLD + CYAN}}▶ devnet · integration test · Yaci DevKit{{NORMAL}}'
     @just -f devnet/Justfile test
 
+# --- Static checks ---
+lint-on-chain:
+    @echo '{{BOLD + CYAN}}▶ on-chain · lint · Aiken{{NORMAL}}'
+    @just -f on-chain/Justfile lint
+
+lint-off-chain:
+    @echo '{{BOLD + CYAN}}▶ off-chain · lint · MeshJS{{NORMAL}}'
+    @just -f off-chain/Justfile lint
+
 # --- Aggregate tasks ---
+lint: lint-on-chain lint-off-chain
+    @echo '{{BOLD + GREEN}}✓ Lint complete{{NORMAL}}'
+
 build: build-on-chain build-off-chain
     @echo '{{BOLD + GREEN}}✓ Build complete{{NORMAL}}'
 

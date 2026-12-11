@@ -90,7 +90,9 @@ async function getJson(path) {
   }
   // Still unreachable: the URL is likely stale (devnet not running). Degrade.
   if (requireDevnet) {
-    fail(`Devnet required (CARDANO_INIT_REQUIRE_DEVNET) but ${path} is unreachable (${lastErr?.code ?? lastErr?.name ?? "error"}).`);
+    fail(
+      `Devnet required (CARDANO_INIT_REQUIRE_DEVNET) but ${path} is unreachable (${lastErr?.code ?? lastErr?.name ?? "error"}).`,
+    );
   }
   skip(`Devnet path ${path} is not reachable (${lastErr?.code ?? lastErr?.name ?? "error"}).`);
   console.log("  `just test` starts a devnet automatically; or run one with `just dev`.");
@@ -109,7 +111,9 @@ async function main() {
   if (typeof block.hash !== "string" || typeof block.slot !== "number") {
     fail(`Latest block missing expected fields: ${JSON.stringify(block).slice(0, 200)}`);
   }
-  pass(`Indexer serving the chain (latest block: hash=${block.hash}, height=${block.height}, slot=${block.slot}).`);
+  pass(
+    `Indexer serving the chain (latest block: hash=${block.hash}, height=${block.height}, slot=${block.slot}).`,
+  );
 
   // 2. Blueprint — produced by the on-chain `just build`. Optional: a project
   //    may not have built (or may not have) an on-chain component yet.
@@ -126,7 +130,9 @@ async function main() {
     }
     pass(`Blueprint loaded: ${validators.length} validator(s) ready to deploy against the devnet.`);
   } else {
-    skip("No ../blueprint/plutus.json yet — build the on-chain component to deploy against the devnet.");
+    skip(
+      "No ../blueprint/plutus.json yet — build the on-chain component to deploy against the devnet.",
+    );
   }
 
   console.log("\nDevnet integration smoke test passed.");

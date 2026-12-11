@@ -28,9 +28,7 @@ const SET = {
 };
 
 // On clear: blank the contract keys; drop the Yaci-specific admin key entirely.
-const updates = clear
-  ? { INDEXER_URL: "", INDEXER_PORT: "" }
-  : SET;
+const updates = clear ? { INDEXER_URL: "", INDEXER_PORT: "" } : SET;
 const removeKeys = clear ? new Set(["YACI_ADMIN_URL"]) : new Set();
 
 const original = existsSync(envPath) ? readFileSync(envPath, "utf-8") : "";

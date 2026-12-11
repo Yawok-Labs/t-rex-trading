@@ -26,6 +26,7 @@ import {
   settingsTypedScript,
 } from "@contracts-library/meshjs";
 
+import { fetchLatestBlock, requireInlineDatum } from "./chain.js";
 import { findSettingsUtxo, type GiftCardProvider, type SettingsRef } from "./contract.js";
 
 // Version note: @contracts-library/meshjs (package.json) ships the Settings
@@ -54,8 +55,8 @@ export const PROPOSE_TTL_MS = 180_000;
  * local clock can while the next block is pending.
  */
 export async function chainTime(fetcher: IFetcher): Promise<number> {
-  const block = await fetcher.get("blocks/latest");
-  return Number(block.time) * 1000;
+  const { time } = await fetchLatestBlock(fetcher);
+  return time * 1000;
 }
 
 /**
@@ -98,10 +99,7 @@ export function settingsScriptFor(deployment: SettingsDeployment) {
 }
 
 /** The settings NFT and address the gift card's `redeem` validator reads. */
-export function settingsRefFor(
-  deployment: SettingsDeployment,
-  networkId: number,
-): SettingsRef {
+export function settingsRefFor(deployment: SettingsDeployment, networkId: number): SettingsRef {
   const script = settingsScriptFor(deployment);
   return {
     policyId: resolveScriptHash(script.code, script.version),
@@ -253,7 +251,7 @@ export class ProtocolSettings {
           "Launch it first (`just settings-init`).",
       );
     }
-    return { utxo, ...decodeSettings(utxo.output.plutusData!) };
+    return { utxo, ...decodeSettings(requireInlineDatum(utxo)) };
   }
 
   /** The current value and any pending proposal. */
