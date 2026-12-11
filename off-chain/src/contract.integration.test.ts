@@ -1,14 +1,18 @@
-import { existsSync } from "node:fs";
-
-import { config as loadDotenv } from "dotenv";
-import { MeshWallet, YaciProvider } from "@meshsdk/core";
+import { YaciProvider } from "@meshsdk/core";
 import { describe, expect, it } from "vitest";
 
 import { GiftCardContract, hasBundledBlueprint } from "./contract.js";
 import { resolveNetwork, waitForTx, waitUntil } from "./node.js";
-import type { BuiltTx } from "@meshsdk/core";
-
 import { launchSettings, ProtocolSettings } from "./settings.js";
+import {
+  adminUrl,
+  canRun,
+  fundedWallet,
+  indexerUrl,
+  requireDevnet,
+  signAndSubmit,
+  topupAndWait,
+} from "./testing/devnet.js";
 
 // End-to-end integration test against a real local devnet (Yaci DevKit):
 // launch a Settings instance, lock a gift card, pause the protocol (redeeming
@@ -23,18 +27,9 @@ import { launchSettings, ProtocolSettings } from "./settings.js";
 // in `.test.ts`, so it is excluded from the library build (tsconfig) and never
 // reaches the importable package.
 
-for (const path of ["../.env", ".env.local", ".env"]) {
-  if (existsSync(path)) loadDotenv({ path, override: false });
-}
-
-const indexerUrl = (process.env.INDEXER_URL ?? "").trim();
-const adminUrl = (process.env.YACI_ADMIN_URL ?? "http://localhost:10000").trim();
-const canRun = indexerUrl !== "" && hasBundledBlueprint();
-
 // When set (by the end-to-end CI smoke test), a skip is a failure — but only
 // once a devnet is actually live (INDEXER_URL set). See the plain MeshJS
 // template's integration test for the reasoning.
-const requireDevnet = (process.env.CARDANO_INIT_REQUIRE_DEVNET ?? "").trim() !== "";
 
 if (requireDevnet && indexerUrl !== "" && !hasBundledBlueprint()) {
   describe("GiftCard + Settings on a Yaci devnet", () => {
@@ -46,76 +41,14 @@ if (requireDevnet && indexerUrl !== "" && !hasBundledBlueprint()) {
   });
 }
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/** Sign a built transaction with its payer and submit it. Returns the tx hash. */
-async function signAndSubmit(built: BuiltTx): Promise<string> {
-  await built.sign();
-  await built.submit();
-  return built.txHash;
-}
-
-/** Poll `fn` until `ok(result)` or we run out of tries. */
-async function poll<T>(
-  fn: () => Promise<T>,
-  ok: (v: T) => boolean,
-  tries = 60,
-  ms = 1000,
-): Promise<T> {
-  let last!: T;
-  for (let i = 0; i < tries; i++) {
-    last = await fn();
-    if (ok(last)) return last;
-    await wait(ms);
-  }
-  throw new Error("timed out waiting for the devnet to reach the expected state");
-}
-
-/**
- * Fund `address` from the devnet faucet and wait until the new UTxO is visible.
- * Topups sent back to back can race inside the faucet ("Topup failed", HTTP 500),
- * so each one waits for the previous to land and is retried a few times.
- */
-async function topupAndWait(provider: YaciProvider, address: string, ada: string): Promise<void> {
-  const before = (await provider.fetchAddressUTxOs(address)).length;
-  for (let attempt = 1; ; attempt++) {
-    try {
-      await provider.addressTopup(address, ada);
-      break;
-    } catch (err) {
-      if (attempt >= 5) throw err;
-      await wait(2000 * attempt);
-    }
-  }
-  await poll(
-    () => provider.fetchAddressUTxOs(address),
-    (utxos) => utxos.length > before,
-  );
-}
-
 (canRun ? describe : describe.skip)("GiftCard + Settings on a Yaci devnet", () => {
   it("redeems only while the protocol is not paused", async () => {
     const provider = new YaciProvider(indexerUrl, adminUrl);
 
-    // A fresh throwaway wallet — no seed phrase needed, the devnet faucet funds
-    // it. (brew() returns the mnemonic words; tolerate string or string[].)
-    const brewed = MeshWallet.brew();
-    const words = Array.isArray(brewed) ? brewed : brewed.split(" ");
-    const wallet = new MeshWallet({
-      networkId: 0,
-      fetcher: provider,
-      submitter: provider,
-      key: { type: "mnemonic", words },
-    });
-    await wallet.init();
-    const address = await wallet.getChangeAddress();
-
-    // Fund from the faucet: a small UTxO usable as collateral + large ones to
-    // spend. NOTE: Yaci's topup amount is in ADA, not lovelace.
-    await topupAndWait(provider, address, "10"); // collateral
+    // A fresh throwaway wallet funded from the devnet faucet.
+    // Collateral plus two large UTxOs, as the gift card spends one as its seed.
+    const { wallet, words, address } = await fundedWallet(provider);
     await topupAndWait(provider, address, "10000");
-    await topupAndWait(provider, address, "10000");
-
     const network = await resolveNetwork(
       {
         network: "preview",

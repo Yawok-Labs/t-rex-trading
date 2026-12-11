@@ -11,6 +11,6 @@
     "checkJs": false,
     "rootDir": "."
   },
-  "include": ["src", "scripts", "eslint.config.js"],
+  "include": ["src", "scripts", "eslint.config.js", "vitest.config.ts"],
   "exclude": ["node_modules", "dist"]
 }
