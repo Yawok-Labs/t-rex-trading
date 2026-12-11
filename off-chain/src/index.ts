@@ -9,4 +9,8 @@
 // bundle.
 export * from "./chain.js";
 export * from "./contract.js";
+export * from "./minswap/client.js";
+export * from "./minswap/config.js";
+export * from "./minswap/datum.js";
+export * from "./minswap/math.js";
 export * from "./settings.js";
