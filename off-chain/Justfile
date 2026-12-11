@@ -91,3 +91,21 @@ minswap-status txhash: _install
 # Cancel the pending order created by <txhash> (the wallet must be its canceller).
 minswap-cancel txhash: _install
     npx tsx src/minswap/cli.ts cancel {{txhash}}
+
+# --- Vault (preprod; owner = MNEMONIC, agent = AGENT_MNEMONIC) ---
+
+# Owner: launch the config, mint the vault with swap_policy, deposit <ada>.
+vault-init ada: _install
+    npx tsx src/vault/cli.ts init {{ada}}
+
+# Vault balance, config members and swap_policy hash. Read-only.
+vault-status: _install
+    npx tsx src/vault/cli.ts status
+
+# Agent: swap <ada> from the vault into a Minswap ADA/MIN order paying the owner.
+vault-swap ada slippage_bps="100": _install
+    npx tsx src/vault/cli.ts swap {{ada}} {{slippage_bps}}
+
+# Owner: close the vault and get its funds back.
+vault-close: _install
+    npx tsx src/vault/cli.ts close
