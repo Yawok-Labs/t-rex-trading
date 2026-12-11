@@ -29,9 +29,7 @@ describe("ProtocolSettings off-chain", () => {
 
   it("binds the instance to its seed UTxO", () => {
     const other = { ...DEPLOYMENT, seedUtxo: { ...DEPLOYMENT.seedUtxo, outputIndex: 1 } };
-    expect(settingsRefFor(other, 0).policyId).not.toBe(
-      settingsRefFor(DEPLOYMENT, 0).policyId,
-    );
+    expect(settingsRefFor(other, 0).policyId).not.toBe(settingsRefFor(DEPLOYMENT, 0).policyId);
   });
 
   it.each([true, false])("round-trips pause_protocol = %s through the datum", (paused) => {

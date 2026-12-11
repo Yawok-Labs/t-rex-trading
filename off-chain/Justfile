@@ -26,6 +26,17 @@ build: _install
 test: _install
     @npm run --silent test
 
+# ESLint (type-aware), the strict type check (sources and tests) and Prettier
+# over the whole repository.
+lint: _install
+    @npm run --silent lint
+    @npm run --silent typecheck
+    @npm run --silent format:check
+
+# Rewrite files with Prettier.
+format: _install
+    @npm run --silent format
+
 # Status: the loaded blueprint, env readiness and the current Settings value.
 dev: _install
     npm run start

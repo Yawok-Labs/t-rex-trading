@@ -9,7 +9,7 @@ A **giver** locks assets (the gift) at a script address together with a
 unique **gift-card token**. Anyone can **redeem** the gift by spending that UTxO
 in a transaction that burns the token. The validators guarantee that each gift
 card is unique and that the locked value is released only by burning its
-token. They do not restrict *who* redeems it.
+token. They do not restrict _who_ redeems it.
 
 An **admin** can **pause** the protocol through a Settings instance of the
 [contracts-library](https://github.com/input-output-hk/contracts-library)
@@ -18,11 +18,11 @@ card can be redeemed; creating gift cards is unaffected.
 
 ## Actors
 
-| Actor     | Role                                                                     |
-|-----------|--------------------------------------------------------------------------|
-| Giver     | Creates the gift card: funds the gift and mints the token.               |
-| Redeemer  | Spends the locked UTxO, burns the token, and receives the gift.          |
-| Admin     | Owns the Settings instance: launches it and proposes/applies `pause_protocol`. |
+| Actor    | Role                                                                           |
+| -------- | ------------------------------------------------------------------------------ |
+| Giver    | Creates the gift card: funds the gift and mints the token.                     |
+| Redeemer | Spends the locked UTxO, burns the token, and receives the gift.                |
+| Admin    | Owns the Settings instance: launches it and proposes/applies `pause_protocol`. |
 
 ## Assets
 
@@ -39,6 +39,7 @@ card can be redeemed; creating gift cards is unaffected.
 ### `gift_card` (minting policy)
 
 Parameters:
+
 - `token_name: ByteArray`: the asset name of the gift-card token.
 - `utxo_ref: OutputReference`: the seed UTxO, which must be spent when minting.
 
@@ -47,14 +48,15 @@ Redeemer: `Action = Mint | Burn` (`Mint` = constructor 0, `Burn` = constructor 1
 Rules. In both cases, exactly one asset of this policy is minted or burned in
 the transaction.
 
-| Redeemer | Must hold                                                                           |
-|----------|-------------------------------------------------------------------------------------|
-| `Mint`   | `utxo_ref` is among the inputs, and exactly `+1` of `token_name` is minted.         |
-| `Burn`   | Exactly `-1` of `token_name` is burned.                                             |
+| Redeemer | Must hold                                                                   |
+| -------- | --------------------------------------------------------------------------- |
+| `Mint`   | `utxo_ref` is among the inputs, and exactly `+1` of `token_name` is minted. |
+| `Burn`   | Exactly `-1` of `token_name` is burned.                                     |
 
 ### `redeem` (spending validator)
 
 Parameters:
+
 - `token_name: ByteArray`: the gift-card token's asset name.
 - `policy_id: ByteArray`: the `gift_card` policy id for this gift card.
 - `settings_policy: PolicyId`: the policy id of the settings NFT.
@@ -87,20 +89,20 @@ key here), an `apply_delay` in ms, and the token name `settings`.
 
 ### Create
 
-| | |
-|---|---|
-| Inputs  | The giver's seed UTxO (`utxo_ref`), plus any funding UTxOs. |
-| Mint    | `+1` `token_name` under `gift_card(token_name, utxo_ref)`, redeemer `Mint`. |
+|         |                                                                                                                   |
+| ------- | ----------------------------------------------------------------------------------------------------------------- |
+| Inputs  | The giver's seed UTxO (`utxo_ref`), plus any funding UTxOs.                                                       |
+| Mint    | `+1` `token_name` under `gift_card(token_name, utxo_ref)`, redeemer `Mint`.                                       |
 | Outputs | The gift **and** the token, locked at the address of `redeem(token_name, policy_id)` with the inline datum above. |
 
 ### Redeem
 
-| | |
-|---|---|
-| Inputs  | The UTxO locked at the `redeem` address (it carries the token). |
-| Reference inputs | The Settings UTxO (it carries the settings NFT). |
-| Mint    | `-1` `token_name` under the same policy, redeemer `Burn`. |
-| Outputs | The released gift to the redeemer's address. |
+|                  |                                                                 |
+| ---------------- | --------------------------------------------------------------- |
+| Inputs           | The UTxO locked at the `redeem` address (it carries the token). |
+| Reference inputs | The Settings UTxO (it carries the settings NFT).                |
+| Mint             | `-1` `token_name` under the same policy, redeemer `Burn`.       |
+| Outputs          | The released gift to the redeemer's address.                    |
 
 ## Invariants
 

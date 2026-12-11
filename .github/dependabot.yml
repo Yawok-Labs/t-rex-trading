@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /off-chain
+    target-branch: develop
+    schedule:
+      interval: weekly
+    # MeshJS and contracts-library are pinned together on purpose (see
+    # off-chain/Justfile); bump them by hand after re-running the devnet test.
+    ignore:
+      - dependency-name: "@meshsdk/*"
+      - dependency-name: "@contracts-library/*"

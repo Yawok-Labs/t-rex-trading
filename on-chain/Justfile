@@ -15,6 +15,10 @@ build:
 test:
     @aiken check
 
+# Fail if any Aiken source is not formatted (`aiken fmt` fixes it).
+lint:
+    @aiken fmt --check
+
 clean:
     @rm -rf build/
     @rm -f plutus.json
