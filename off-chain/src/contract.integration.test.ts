@@ -71,6 +71,28 @@ async function poll<T>(
   throw new Error("timed out waiting for the devnet to reach the expected state");
 }
 
+/**
+ * Fund `address` from the devnet faucet and wait until the new UTxO is visible.
+ * Topups sent back to back can race inside the faucet ("Topup failed", HTTP 500),
+ * so each one waits for the previous to land and is retried a few times.
+ */
+async function topupAndWait(provider: YaciProvider, address: string, ada: string): Promise<void> {
+  const before = (await provider.fetchAddressUTxOs(address)).length;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await provider.addressTopup(address, ada);
+      break;
+    } catch (err) {
+      if (attempt >= 5) throw err;
+      await wait(2000 * attempt);
+    }
+  }
+  await poll(
+    () => provider.fetchAddressUTxOs(address),
+    (utxos) => utxos.length > before,
+  );
+}
+
 (canRun ? describe : describe.skip)("GiftCard + Settings on a Yaci devnet", () => {
   it("redeems only while the protocol is not paused", async () => {
     const provider = new YaciProvider(indexerUrl, adminUrl);
@@ -90,13 +112,9 @@ async function poll<T>(
 
     // Fund from the faucet: a small UTxO usable as collateral + large ones to
     // spend. NOTE: Yaci's topup amount is in ADA, not lovelace.
-    await provider.addressTopup(address, "10"); // collateral
-    await provider.addressTopup(address, "10000");
-    await provider.addressTopup(address, "10000");
-    await poll(
-      () => provider.fetchAddressUTxOs(address),
-      (utxos) => utxos.length >= 3,
-    );
+    await topupAndWait(provider, address, "10"); // collateral
+    await topupAndWait(provider, address, "10000");
+    await topupAndWait(provider, address, "10000");
 
     const network = await resolveNetwork(
       {
