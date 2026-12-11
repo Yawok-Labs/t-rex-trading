@@ -1,0 +1,37 @@
+{
+  "network": "preprod",
+  "vault": {
+    "configSeed": {
+      "outputIndex": 0,
+      "txHash": "b99adbaeb725779b6bfa7f3a84a98655c2109b6905278710138a0c51ca614073"
+    },
+    "ownerKeyHash": "d1e2472bc32e50488db9f23897c39223c64b3d1979fd257277c23986",
+    "applyDelayMs": 60000,
+    "vaultSeed": {
+      "outputIndex": 1,
+      "txHash": "21711c3cd37a4146c271297d04f55c4173c875433148cae4fefab55e6ea01910"
+    }
+  },
+  "agentKeyHash": "6eef419051c2df68174de0a4d551bbcae027ecd458f31f3edd891779",
+  "limits": {
+    "orderScriptHash": "da9525463841173ad1230b1d5a1b5d0a3116bbdeb4412327148a1b7a",
+    "minswapPolicy": "d6aae2059baee188f74917493cf7637e679cd219bdfbbf4dcbeb1d0b",
+    "owner": "addr_test1qrg7y3etcvh9qjydh8er397rjg3uvjear9ul6ftjwlprnp3ws5xry5mnqzkjp8m6zvtjhhe7th6d3hp5hdgc99ze9f7sm64hag",
+    "maxSwap": "50000000",
+    "maxBatcherFee": "2000000",
+    "maxSlippageBps": 300
+  },
+  "scripts": {
+    "walletHash": "1ac783fab15ef362d40c31241c4f90fe7d756704b3a7673a5bc6a0f9",
+    "walletAddress": "addr_test1wqdv0ql6k900xck5pscjg8z0jrl86at8qje6wee6t0r2p7g5pxf5h",
+    "vaultUnit": "1ac783fab15ef362d40c31241c4f90fe7d756704b3a7673a5bc6a0f95641554c54",
+    "configPolicy": "26a23f9e238c1c4746bc7bcc71d21c3a8db58594279d1dfb35f314d1",
+    "configAddress": "addr_test1wqn2y0u7ywxpc36xh3aucuwjrsagmdv9jsne680mxhe3f5ghamet7",
+    "swapPolicyHash": "04d3a76c4c76fab4a89651c7404fceb66c3146c82b90c10a13167301"
+  },
+  "txs": {
+    "launchConfig": "d5b6f61352628bb53ccf27b6144c6aeef60295b714c24aa040a60a57e9dc27c2",
+    "mintVault": "973d3d03ff9eadf225eefa74ee6b8a9d3e2e4ad1575bbc3c3b8cc8a45f7feb41",
+    "deposit": "bdefcf8ce02092091aa4eace08c5462cdfb2a3211d6df4c928b388be80effe06"
+  }
+}
