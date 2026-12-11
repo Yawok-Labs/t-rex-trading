@@ -1,0 +1,9 @@
+node_modules/
+dist/
+build/
+blueprint/
+plutus.json
+package-lock.json
+*.generated.ts
+on-chain/
+devnet/logs/

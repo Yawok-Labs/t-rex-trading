@@ -49,19 +49,16 @@ describe("GiftCard off-chain", () => {
     expect(redeem.length).toBeGreaterThan(0);
   });
 
-  it.runIf(bundled)(
-    "derives a policy id and redeem address from the bundled blueprint",
-    () => {
-      const scripts = offlineContract(settingsRef(0)).getScripts("hello world", SEED_UTXO);
+  it.runIf(bundled)("derives a policy id and redeem address from the bundled blueprint", () => {
+    const scripts = offlineContract(settingsRef(0)).getScripts("hello world", SEED_UTXO);
 
-      // Policy id is a 28-byte blake2b-224 hash → 56 hex chars.
-      expect(scripts.policyId).toMatch(/^[0-9a-f]{56}$/);
-      // Preview/preprod script addresses are bech32 with the `addr_test` HRP.
-      expect(scripts.redeemAddress.startsWith("addr_test")).toBe(true);
-      // The asset unit is policy id + hex token name ("hello world").
-      expect(scripts.unit).toBe(scripts.policyId + "68656c6c6f20776f726c64");
-    },
-  );
+    // Policy id is a 28-byte blake2b-224 hash → 56 hex chars.
+    expect(scripts.policyId).toMatch(/^[0-9a-f]{56}$/);
+    // Preview/preprod script addresses are bech32 with the `addr_test` HRP.
+    expect(scripts.redeemAddress.startsWith("addr_test")).toBe(true);
+    // The asset unit is policy id + hex token name ("hello world").
+    expect(scripts.unit).toBe(scripts.policyId + "68656c6c6f20776f726c64");
+  });
 
   it.runIf(bundled)("binds the redeem address to the Settings instance", () => {
     const a = offlineContract(settingsRef(0)).getScripts("hello world", SEED_UTXO);
