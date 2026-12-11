@@ -88,3 +88,53 @@ just test     # On-chain tests, off-chain unit tests and the devnet end-to-end t
 ```
 
 The same checks run in CI on every push and pull request (`.github/workflows/ci.yml`).
+
+## Preprod deployment
+
+A vault guarded by `swap_policy` is live on **preprod**. Full record (seeds,
+limits, transactions): [`off-chain/deployments/preprod-vault.json`](off-chain/deployments/preprod-vault.json).
+Specs: [`spec/vault.md`](spec/vault.md), [`spec/swap_policy.md`](spec/swap_policy.md).
+
+| Item                              | Value                                                             |
+| --------------------------------- | ----------------------------------------------------------------- |
+| Vault (smart wallet) address      | `addr_test1wqdv0ql6k900xck5pscjg8z0jrl86at8qje6wee6t0r2p7g5pxf5h` |
+| Vault script hash / NFT policy ID | `1ac783fab15ef362d40c31241c4f90fe7d756704b3a7673a5bc6a0f9`        |
+| Vault NFT                         | policy above, name `5641554c54` (`VAULT`)                         |
+| `swap_policy` script hash         | `04d3a76c4c76fab4a89651c7404fceb66c3146c82b90c10a13167301`        |
+| Config (Settings) address         | `addr_test1wqn2y0u7ywxpc36xh3aucuwjrsagmdv9jsne680mxhe3f5ghamet7` |
+| Config (Settings) policy ID       | `26a23f9e238c1c4746bc7bcc71d21c3a8db58594279d1dfb35f314d1`        |
+| Minswap V2 order script (target)  | `da9525463841173ad1230b1d5a1b5d0a3116bbdeb4412327148a1b7a`        |
+| Minswap V2 pool / LP policy       | `d6aae2059baee188f74917493cf7637e679cd219bdfbbf4dcbeb1d0b`        |
+
+Transactions:
+
+| Step                                    | Transaction                                                        |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| Launch config (agent 1-of-1)            | `d5b6f61352628bb53ccf27b6144c6aeef60295b714c24aa040a60a57e9dc27c2` |
+| Mint vault, register `swap_policy`      | `973d3d03ff9eadf225eefa74ee6b8a9d3e2e4ad1575bbc3c3b8cc8a45f7feb41` |
+| Deposit 100 ADA                         | `bdefcf8ce02092091aa4eace08c5462cdfb2a3211d6df4c928b388be80effe06` |
+| Agent swaps 10 ADA → MIN from the vault | `b7eeddbe260c517a538ff8b96ef5fe9af600b60bed60ed0a513725b925f5ab43` |
+
+The `swap_policy` hash is per vault: it is parameterised by the vault's script
+hash and the owner's limits. Reproduce or operate it from `off-chain/`
+(`MNEMONIC` = owner, `AGENT_MNEMONIC` = agent, in `off-chain/.env.local`):
+
+```bash
+just -f off-chain/Justfile vault-init 100      # config, vault + swap_policy, deposit
+just -f off-chain/Justfile vault-status
+just -f off-chain/Justfile vault-swap 10       # agent: vault -> Minswap ADA/MIN order
+just -f off-chain/Justfile vault-close         # owner: close and recover funds
+```
+
+## Third-party components
+
+| Component                                                                                 | Use                                                         | License    |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ---------- |
+| [cardano-init](https://github.com/input-output-hk/cardano-init)                           | Project scaffold (first commit), gift-card example          | Apache-2.0 |
+| [contracts-library](https://github.com/input-output-hk/contracts-library) (Aiken and npm) | Smart wallet (vault), Settings, withdraw-0 helpers          | Apache-2.0 |
+| [MeshJS](https://meshjs.dev)                                                              | Transaction building                                        | Apache-2.0 |
+| [Aiken](https://aiken-lang.org) and its stdlib                                            | Validators                                                  | Apache-2.0 |
+| [Yaci DevKit](https://devkit.yaci.xyz)                                                    | Local devnet for tests                                      | MIT        |
+| [Minswap V2](https://github.com/minswap/minswap-dex-v2)                                   | DEX the vault trades on; we only target its on-chain format | GPL-3.0    |
+| [@noble/hashes](https://github.com/paulmillr/noble-hashes)                                | SHA3 for LP token names                                     | MIT        |
+| [Demeter](https://demeter.run)                                                            | Hosted Blockfrost-compatible API for preprod                | Service    |
