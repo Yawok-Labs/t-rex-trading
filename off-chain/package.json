@@ -43,7 +43,7 @@
     "@contracts-library/meshjs": "0.2.0",
     "@meshsdk/core": "2.0.1",
     "@noble/hashes": "1.8.2",
-    "dotenv": "16.6.1"
+    "dotenv": "18.0.10"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
