@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 
 import { deserializeAddress, output } from "@meshsdk/core";
 
-import { MINSWAP_V2_PREPROD } from "../minswap/config.js";
+import { defaultSwapLimits, openVault, type OpenVaultStep } from "./deployment.js";
 import {
   ADA,
   agentVaultSwap,
@@ -15,18 +15,8 @@ import {
   lovelaceOf,
   parseAda,
   rebuild,
-  type StoredDeployment,
 } from "./session.js";
-import { scriptHash, type SwapLimits, swapOnlyDatum, swapPolicyScript } from "./swap-policy.js";
-import {
-  closeVaultParts,
-  decodeConfigDatum,
-  depositParts,
-  launchConfigParts,
-  mintVaultParts,
-  type VaultDeployment,
-  vaultScripts,
-} from "./vault.js";
+import { closeVaultParts, decodeConfigDatum } from "./vault.js";
 
 // Vault commands on preprod. The owner is MNEMONIC and the agent AGENT_MNEMONIC
 // (both in off-chain/.env.local). The deployment is public chain data and is
@@ -47,83 +37,35 @@ async function init(args: string[]): Promise<void> {
   if (existsSync(DEPLOYMENT_PATH)) throw new Error(`${DEPLOYMENT_PATH} exists: close it first`);
   const deposit = parseAda(args[0], 500n * ADA);
   const c = await connect();
-  const ownerKeyHash = keyHashOf(c.ownerAddress);
-  const agentKeyHash = keyHashOf(c.agentAddress);
 
   console.log("1/4 fund the agent's own wallet (fees and collateral)");
   await c.submit(c.owner, [output({ address: c.agentAddress, value: { lovelace: AGENT_GAS } })]);
 
-  console.log("2/4 launch the config: members [agent], threshold 1");
-  const [configSeed] = await c.owner.getUtxos();
-  if (configSeed === undefined) throw new Error("owner has no UTxO");
-  const base = { configSeed: configSeed.input, ownerKeyHash, applyDelayMs: 60_000 };
-  const configScripts = vaultScripts({ ...base, vaultSeed: configSeed.input }, 0);
-  const launchConfig = await c.submit(
-    c.owner,
-    launchConfigParts({
-      scripts: configScripts,
-      seedUtxo: configSeed,
-      ownerKeyHash,
-      config: { members: [agentKeyHash], threshold: 1 },
-    }),
-  );
-
-  console.log("3/4 mint the vault with swap_policy as its only spender");
-  const [vaultSeed] = await c.owner.getUtxos();
-  if (vaultSeed === undefined) throw new Error("owner has no UTxO");
-  const deployment: VaultDeployment = { ...base, vaultSeed: vaultSeed.input };
-  const scripts = vaultScripts(deployment, 0);
-  const limits: SwapLimits = {
-    orderScriptHash: MINSWAP_V2_PREPROD.orderScriptHash,
-    minswapPolicy: MINSWAP_V2_PREPROD.lpPolicyId,
-    owner: c.ownerAddress,
-    maxSwap: 50n * ADA,
-    maxBatcherFee: MINSWAP_V2_PREPROD.defaultBatcherFee,
-    maxSlippageBps: 300,
+  const steps: Record<OpenVaultStep, string> = {
+    config: "2/4 launch the config: members [agent], threshold 1",
+    mint: "3/4 mint the vault with swap_policy as its only spender",
+    deposit: `4/4 deposit ${ada(deposit)}`,
   };
-  const policy = swapPolicyScript(blueprint(), scripts.walletHash, limits);
-  const datum = swapOnlyDatum(policy);
-  const mintVault = await c.submit(
-    c.owner,
-    mintVaultParts({
-      scripts,
-      seedUtxo: vaultSeed,
-      ownerKeyHash,
-      datum,
-      spenderScripts: [policy],
-      networkId: 0,
-    }),
-  );
-  const minted = await c.outputOf(mintVault, scripts.walletAddress, scripts.vaultUnit);
-
-  console.log(`4/4 deposit ${ada(deposit)}`);
-  const depositTx = await c.submit(
-    c.owner,
-    depositParts({ scripts, walletUtxo: minted, datum, lovelace: deposit }),
-  );
-
-  const stored: StoredDeployment = {
-    network: "preprod",
-    vault: deployment,
-    agentKeyHash,
-    limits: {
-      ...limits,
-      maxSwap: limits.maxSwap.toString(),
-      maxBatcherFee: limits.maxBatcherFee.toString(),
+  const stored = await openVault({
+    owner: {
+      address: c.ownerAddress,
+      getUtxos: () => c.owner.getUtxos(),
+      submit: (parts) => c.submit(c.owner, parts),
     },
-    scripts: {
-      walletHash: scripts.walletHash,
-      walletAddress: scripts.walletAddress,
-      vaultUnit: scripts.vaultUnit,
-      configPolicy: scripts.configPolicy,
-      configAddress: scripts.configAddress,
-      swapPolicyHash: scriptHash(policy),
+    provider: c.provider,
+    blueprint: blueprint(),
+    agentKeyHash: keyHashOf(c.agentAddress),
+    limits: defaultSwapLimits(c.ownerAddress),
+    lovelace: deposit,
+    onStep: (step) => {
+      console.log(steps[step]);
     },
-    txs: { launchConfig, mintVault, deposit: depositTx },
-  };
-  mkdirSync("deployments", { recursive: true });
-  writeFileSync(DEPLOYMENT_PATH, `${JSON.stringify(stored, null, 2)}\n`);
-  console.log(`vault ready: ${scripts.walletAddress}`);
+    save: (record) => {
+      mkdirSync("deployments", { recursive: true });
+      writeFileSync(DEPLOYMENT_PATH, `${JSON.stringify(record, null, 2)}\n`);
+    },
+  });
+  console.log(`vault ready: ${stored.scripts.walletAddress}`);
   console.log(`deployment written to ${DEPLOYMENT_PATH}`);
 }
 

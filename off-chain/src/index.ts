@@ -14,5 +14,7 @@ export * from "./minswap/config.js";
 export * from "./minswap/datum.js";
 export * from "./minswap/math.js";
 export * from "./settings.js";
+export * from "./vault/deployment.js";
 export * from "./vault/swap-policy.js";
 export * from "./vault/vault.js";
+export { type Command, parseCommand } from "./bot/command.js";

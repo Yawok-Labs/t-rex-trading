@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 
-import { SETTINGS_TOKEN_NAME } from "@contracts-library/meshjs";
-import type { PartEntry, TxInput, UTxO } from "@meshsdk/core";
+import type { PartEntry } from "@meshsdk/core";
 import { MeshWallet, TxBuilder } from "@meshsdk/core";
 
 import { bundledBlueprint } from "../contract.js";
@@ -9,58 +8,22 @@ import { MinswapV2Client, type Quote } from "../minswap/client.js";
 import { MINSWAP_V2_PREPROD, PREPROD_MIN } from "../minswap/config.js";
 import { createWalletFromEnv, loadEnv, waitForTx } from "../node.js";
 import {
-  scriptHash,
-  type SwapLimits,
-  swapOnlyDatum,
-  swapPolicyScript,
-  vaultSwapParts,
-} from "./swap-policy.js";
-import { findByToken, type VaultDeployment, vaultScripts } from "./vault.js";
+  fetchVaultState,
+  formatAda,
+  LOVELACE_PER_ADA,
+  rebuildDeployment,
+  type StoredDeployment,
+} from "./deployment.js";
+import { vaultSwapParts } from "./swap-policy.js";
 
 // The preprod vault session shared by the vault CLI and the bot: the stored deployment, the
 // owner and agent wallets, and the agent's swap. The owner is MNEMONIC and the agent
 // AGENT_MNEMONIC (both in off-chain/.env.local).
 
 export const DEPLOYMENT_PATH = "deployments/preprod-vault.json";
-export const ADA = 1_000_000n;
+export const ADA = LOVELACE_PER_ADA;
 
-export interface StoredDeployment {
-  network: "preprod";
-  vault: { configSeed: TxInput; vaultSeed: TxInput; ownerKeyHash: string; applyDelayMs: number };
-  agentKeyHash: string;
-  limits: Omit<SwapLimits, "maxSwap" | "maxBatcherFee"> & {
-    maxSwap: string;
-    maxBatcherFee: string;
-  };
-  scripts: {
-    walletHash: string;
-    walletAddress: string;
-    vaultUnit: string;
-    configPolicy: string;
-    configAddress: string;
-    swapPolicyHash: string;
-  };
-  txs: { launchConfig: string; mintVault: string; deposit: string };
-}
-
-export const formatAda = (lovelace: bigint) => `${(Number(lovelace) / 1e6).toFixed(6)} ADA`;
-
-export function lovelaceOf(utxo: UTxO): bigint {
-  return BigInt(utxo.output.amount.find((a) => a.unit === "lovelace")?.quantity ?? "0");
-}
-
-/** Lovelace from a decimal ADA amount with at most 6 decimals, in (0, max]. */
-export function parseAda(text: string | undefined, max: bigint): bigint {
-  if (text === undefined || !/^\d+(\.\d{1,6})?$/.test(text)) {
-    throw new Error("Give the amount in ADA, e.g. 10 or 2.5");
-  }
-  const [whole = "0", fraction = ""] = text.split(".");
-  const lovelace = BigInt(whole) * ADA + BigInt(fraction.padEnd(6, "0"));
-  if (lovelace <= 0n || lovelace > max) {
-    throw new Error(`The amount must be in (0, ${formatAda(max)}]`);
-  }
-  return lovelace;
-}
+export { formatAda, lovelaceOf, parseAda, type StoredDeployment } from "./deployment.js";
 
 export type VaultSession = Awaited<ReturnType<typeof connect>>;
 
@@ -88,11 +51,6 @@ export async function connect() {
     await waitForTx(provider, built.txHash);
     return built.txHash;
   };
-  const outputOf = async (txHash: string, address: string, unit: string) => {
-    const found = findByToken(await provider.fetchUTxOs(txHash), address, unit);
-    if (found === undefined) throw new Error(`no ${unit} output at ${address} in ${txHash}`);
-    return found;
-  };
   return {
     provider,
     owner,
@@ -101,7 +59,6 @@ export async function connect() {
     agentAddress: await agent.getChangeAddress(),
     client: new MinswapV2Client(MINSWAP_V2_PREPROD, provider, env.network, env.networkId),
     submit,
-    outputOf,
   };
 }
 
@@ -110,38 +67,20 @@ export function blueprint() {
   return bundledBlueprint;
 }
 
-export function loadStored(path = DEPLOYMENT_PATH): StoredDeployment {
+/** The record at `VAULT_DEPLOYMENT` (e.g. one saved from the frontend), else the project's. */
+export function loadStored(
+  path = process.env.VAULT_DEPLOYMENT ?? DEPLOYMENT_PATH,
+): StoredDeployment {
   if (!existsSync(path)) throw new Error(`No ${path}: run init first`);
   return JSON.parse(readFileSync(path, "utf-8")) as StoredDeployment;
 }
 
 export function rebuild(stored: StoredDeployment) {
-  const deployment: VaultDeployment = stored.vault;
-  const scripts = vaultScripts(deployment, 0);
-  const limits: SwapLimits = {
-    ...stored.limits,
-    maxSwap: BigInt(stored.limits.maxSwap),
-    maxBatcherFee: BigInt(stored.limits.maxBatcherFee),
-  };
-  const policy = swapPolicyScript(blueprint(), scripts.walletHash, limits);
-  if (scriptHash(policy) !== stored.scripts.swapPolicyHash) {
-    throw new Error("swap_policy hash differs from the deployment: was the validator changed?");
-  }
-  return { deployment, scripts, limits, policy, datum: swapOnlyDatum(policy) };
+  return rebuildDeployment(stored, blueprint());
 }
 
 export async function currentState(c: VaultSession, stored: StoredDeployment) {
-  const vault = findByToken(
-    await c.provider.fetchAddressUTxOs(stored.scripts.walletAddress),
-    stored.scripts.walletAddress,
-    stored.scripts.vaultUnit,
-  );
-  const configUnit = stored.scripts.configPolicy + SETTINGS_TOKEN_NAME;
-  const config = findByToken(
-    await c.provider.fetchAddressUTxOs(stored.scripts.configAddress),
-    stored.scripts.configAddress,
-    configUnit,
-  );
+  const { vault, config } = await fetchVaultState(c.provider, stored);
   if (vault === undefined) throw new Error("The vault is not on chain (closed?)");
   if (config === undefined) throw new Error("The config is not on chain");
   return { vault, config };
