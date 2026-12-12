@@ -111,7 +111,12 @@ async function status(args: string[]): Promise<void> {
       if (s.spentBy === undefined) {
         console.log("spent; the spending transaction is not indexed yet");
       } else {
-        console.log(s.byBatch ? "executed by a batch" : "spent (cancelled or refunded)");
+        const text = {
+          filled: "filled: the owner received the token",
+          refunded: "refunded by a batch: the pool no longer gave the order's minimum",
+          cancelled: "cancelled by its owner",
+        };
+        console.log(s.settlement === undefined ? "spent" : text[s.settlement]);
         console.log(`  spent by: ${s.spentBy}`);
       }
       break;
