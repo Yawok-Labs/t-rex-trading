@@ -1,0 +1,31 @@
+# Frontend component (Vite + React) — owner console for the vault on preprod
+# Part of t-rex-repo
+#
+# Talks to the chain through a provider the user picks (Koios, Blockfrost or Demeter) and to a
+# CIP-30 browser wallet. Imports the built off-chain library (../off-chain/dist), never its
+# sources; `just frontend` from the root builds that first.
+
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error && touch node_modules; fi
+
+# The off-chain library this component imports.
+_library:
+    @if [ ! -f ../off-chain/dist/index.js ] || [ ! -d ../off-chain/node_modules ]; then just -f ../off-chain/Justfile build; fi
+
+# Production bundle in dist/ (static files; host them anywhere).
+build: _install _library
+    @npm run --silent build
+
+test: _install _library
+    @npm run --silent test
+
+lint: _install _library
+    @npm run --silent lint
+    @npm run --silent typecheck
+
+# Development server on http://localhost:5173.
+dev: _install _library
+    npm run dev
+
+clean:
+    @rm -rf node_modules dist
