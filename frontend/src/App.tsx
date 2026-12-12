@@ -74,7 +74,7 @@ export function App() {
           onRefresh={refresh}
         />
       ) : page === "how" ? (
-        <How chain={chain} />
+        <How chain={chain} data={data} />
       ) : (
         <Landing chain={chain} data={data} pool={pool} />
       )}

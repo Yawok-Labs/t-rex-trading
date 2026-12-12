@@ -6,6 +6,7 @@ export const PATHS = {
   settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5",
   wallet: "M4 7h15v13H4zM4 7l11-4v4M15 12h6v4h-6z",
   arrow: "M4 12h15M13 6l6 6-6 6",
+  down: "M12 5v14M6 13l6 6 6-6",
   play: "M7 4l12 8-12 8z",
   copy: "M9 9h11v11H9zM5 15H4V4h11v1",
   open: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",

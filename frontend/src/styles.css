@@ -754,6 +754,202 @@ button:disabled {
   fill: var(--up);
 }
 
+/* Commands, questions and credits, below the map */
+.jumps {
+  display: flex;
+  gap: 1.4rem;
+}
+.jumps button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 550;
+}
+.jumps button:hover {
+  color: var(--violet);
+}
+.guide {
+  display: grid;
+  gap: 1.6rem;
+  padding: 4.5rem 0 0;
+  scroll-margin-top: -2rem;
+}
+.guide h2 {
+  font-size: 2.3rem;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.guide .lead {
+  margin-top: 0.6rem;
+  color: var(--soft);
+}
+.guide code,
+.try input {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+.learn {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.2rem 3rem;
+  align-items: start;
+}
+.command {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem 1.2rem;
+  align-items: center;
+  padding: 1.3rem 0;
+  border-top: 1px solid var(--line);
+}
+.command h3 {
+  font-size: 1.15rem;
+}
+.command > :is(p, dl) {
+  grid-column: 1 / -1;
+}
+.command dl div {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  gap: 0.2rem 1rem;
+  padding: 0.45rem 0;
+}
+.command dt {
+  color: var(--violet);
+}
+.command dd {
+  color: var(--soft);
+}
+.try {
+  position: sticky;
+  top: 1.2rem;
+  padding: 1.4rem;
+}
+.try h3 {
+  font-size: 1.2rem;
+}
+.try label {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--night);
+}
+.try label:focus-within {
+  border-color: var(--violet);
+}
+.try input {
+  width: 100%;
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: max(1.1rem, 16px);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+.chips button {
+  min-height: 2rem;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  background: none;
+  font-size: max(0.88rem, 12px);
+}
+.chips button:hover,
+.chips button[aria-pressed="true"] {
+  border-color: var(--violet);
+  background: var(--raise);
+}
+.verdict {
+  display: grid;
+  gap: 0.9rem;
+  min-height: 9.5rem;
+  align-content: start;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.verdict > p {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+}
+.verdict > .yes .icon {
+  color: var(--up);
+}
+.verdict > .no .icon {
+  color: var(--down);
+}
+.verdict .tweet {
+  animation: rise 0.35s var(--ease);
+  overflow-wrap: anywhere;
+}
+.verdict .tweet img {
+  width: 2.6rem;
+  height: auto;
+  border-radius: 50%;
+}
+.faq {
+  border-bottom: 1px solid var(--line);
+}
+.faq details {
+  border-top: 1px solid var(--line);
+}
+.faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.6rem;
+  font-size: 1.15rem;
+  font-weight: 550;
+  list-style: none;
+  cursor: pointer;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary:hover {
+  color: var(--violet);
+}
+.faq summary .icon {
+  color: var(--soft);
+  transition: transform 0.25s var(--ease);
+}
+.faq [open] summary .icon {
+  transform: rotate(180deg);
+}
+.faq details p {
+  max-width: 46rem;
+  padding-bottom: 1.3rem;
+  color: var(--soft);
+  font-size: 1.05rem;
+}
+.credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.6rem;
+  margin-top: 4rem;
+  padding: 1.4rem 0 1.8rem;
+  border-top: 1px solid var(--line);
+}
+.credits p {
+  margin-right: auto;
+}
+
 /* Dashboard */
 .dash {
   display: grid;
@@ -1217,6 +1413,26 @@ button:disabled {
     min-height: 6.6rem;
     padding: 1.1rem 4.4rem 0 1.1rem;
     font-size: 1.25rem;
+  }
+  .guide {
+    padding-top: 3rem;
+  }
+  .learn {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .command dl div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .try {
+    position: static;
+    padding: 1.1rem;
+  }
+  .jumps button,
+  .chips button {
+    min-height: 44px;
+  }
+  .faq summary {
+    padding: 0.6rem 0;
   }
   .first > header,
   .landing nav {
