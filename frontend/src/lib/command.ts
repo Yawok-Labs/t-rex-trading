@@ -1,3 +1,6 @@
+import { parseAda, parseCommand } from "t-rex-repo-off-chain";
+
+import { errorText } from "./errors";
 import { formatAmount } from "./format";
 
 // The post that orders a swap. The bot's own parser must accept it (see command.test.ts).
@@ -16,4 +19,57 @@ export function swapCommand(lovelace: bigint, slippageBps: number): string {
 export function postUrl(command: string): string {
   const text = `@${BOT_USERNAME} ${command}`;
   return `https://x.com/intent/post?${new URLSearchParams({ text }).toString()}`;
+}
+
+/** Posts to learn from: the first ones work, the rest show what the bot refuses. */
+export const EXAMPLES = {
+  good: ["swap 5 ADA to MIN", "swap 2.5 ADA to MIN slippage 3%", "balance", "help"],
+  bad: ["swap all ADA to MIN", "swap 10 MIN to ADA", "swap 80 ADA to MIN", "buy 10 MIN"],
+} as const;
+
+export type Preview =
+  /** Not a command: the bot replies with the reason. */
+  | { kind: "refused"; reply: string }
+  /** A command above the vault's limits: the bot replies with the reason. */
+  | { kind: "over"; reply: string }
+  | { kind: "help"; reply: string }
+  | { kind: "balance" }
+  | { kind: "swap"; lovelace: bigint; slippageBps: number };
+
+/** What the bot would do with a post, read by its own parser. Nothing is sent. */
+export function preview(
+  command: string,
+  limits: { maxSwap: bigint; maxSlippageBps: number },
+): Preview {
+  const parsed = parseCommand(`@${BOT_USERNAME} ${command}`);
+  if (!parsed.ok) return { kind: "refused", reply: parsed.error };
+  const order = parsed.command;
+  if (order.kind === "balance") return { kind: "balance" };
+  if (order.kind === "help") {
+    // The bot answers `help` and an empty post with the same usage line.
+    const usage = parseCommand("");
+    return { kind: "help", reply: usage.ok ? "" : usage.error };
+  }
+  const over = (reason: string): Preview => ({
+    kind: "over",
+    reply: `Failed, nothing was sent: ${reason}`,
+  });
+  try {
+    parseAda(formatAmount(order.lovelace, 6), limits.maxSwap);
+  } catch (err) {
+    return over(errorText(err));
+  }
+  if (order.slippageBps > limits.maxSlippageBps) {
+    return over(`Slippage is whole bps in [0, ${limits.maxSlippageBps}]`);
+  }
+  return { kind: "swap", lovelace: order.lovelace, slippageBps: order.slippageBps };
+}
+
+/** The bot's reply to an order it placed, before the transaction's hash. */
+export function placedReply(lovelace: bigint, slippageBps: number, minimum: bigint): string {
+  return (
+    `Order placed on chain: ${formatAmount(lovelace, 6)} ADA to MIN, ` +
+    `min ${minimum} base units, slippage ${slippageBps / 100}%. ` +
+    "Pending until the Minswap batcher fills it. Tx …"
+  );
 }
