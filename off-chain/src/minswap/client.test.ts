@@ -10,7 +10,7 @@ import {
 } from "@meshsdk/core";
 import { describe, expect, it } from "vitest";
 
-import { consumedBy, MinswapV2Client, paymentKeyHashOf } from "./client.js";
+import { consumedBy, MinswapV2Client, settlementOf, paymentKeyHashOf } from "./client.js";
 import { MINSWAP_V2_PREPROD as D, PREPROD_MIN } from "./config.js";
 import { swapExactInOrderDatum } from "./datum.js";
 import realPool from "./fixtures/preprod-ada-min-pool.json" with { type: "json" };
@@ -237,16 +237,40 @@ describe("MinswapV2Client.orderStatus", () => {
     expect(status).toEqual({ kind: "spent" });
   });
 
-  it("tells a batch from a cancel by the pool output", async () => {
+  it("tells a refund by a batch from a cancel by the pool output", async () => {
     const spender = "22".repeat(32);
     await expect(
       statusClient({ unspent: false, consumedBy: spender, spenderTouchesPool: true }).orderStatus(
         ORDER_TX,
       ),
-    ).resolves.toEqual({ kind: "spent", spentBy: spender, byBatch: true });
+    ).resolves.toEqual({ kind: "spent", spentBy: spender, settlement: "refunded" });
     await expect(
       statusClient({ unspent: false, consumedBy: spender }).orderStatus(ORDER_TX),
-    ).resolves.toEqual({ kind: "spent", spentBy: spender, byBatch: false });
+    ).resolves.toEqual({ kind: "spent", spentBy: spender, settlement: "cancelled" });
+  });
+
+  it("calls an order filled only when its receiver got at least the minimum", () => {
+    const out = (address: string, amount: UTxO["output"]["amount"]): UTxO => ({
+      input: { txHash: "33".repeat(32), outputIndex: 0 },
+      output: { address, amount },
+    });
+    const pool = out(D.poolAddress, []);
+    const min = { ...order, minimumReceive: 100n };
+    const paid = (quantity: string, to = OWNER) => [
+      out(to, [
+        { unit: "lovelace", quantity: "2000000" },
+        { unit: PREPROD_MIN.policyId + PREPROD_MIN.assetName, quantity },
+      ]),
+      pool,
+    ];
+    expect(settlementOf(min, paid("100"), D.poolAddress)).toBe("filled");
+    expect(settlementOf(min, paid("99"), D.poolAddress)).toBe("refunded");
+    expect(settlementOf(min, paid("100", D.orderEnterpriseAddress), D.poolAddress)).toBe(
+      "refunded",
+    );
+    // The ADA refund is larger than the token minimum: lovelace must not count as a fill.
+    const refund = [out(OWNER, [{ unit: "lovelace", quantity: "10000000" }]), pool];
+    expect(settlementOf(min, refund, D.poolAddress)).toBe("refunded");
   });
 
   it("finds no order in a transaction without an order output", async () => {

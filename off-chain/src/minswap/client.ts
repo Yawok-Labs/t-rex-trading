@@ -35,9 +35,16 @@ export interface Quote {
   feeNumerator: bigint;
 }
 
+/**
+ * How an order ended: `filled` (the batcher swapped it), `refunded` (a batch killed it because the
+ * pool no longer gave its minimum: the swap amount goes back, the batcher keeps its fee) or
+ * `cancelled` (spent outside a batch, by its owner).
+ */
+export type Settlement = "filled" | "refunded" | "cancelled";
+
 export type OrderStatus =
   | { kind: "pending"; utxo: UTxO; order: SwapExactInOrder }
-  | { kind: "spent"; spentBy?: string; byBatch?: boolean }
+  | { kind: "spent"; spentBy?: string; settlement?: Settlement }
   | { kind: "not-found" };
 
 function lovelaceOf(utxo: UTxO): bigint {
@@ -227,8 +234,11 @@ export class MinswapV2Client {
     const spentBy = consumedBy(raw, orderUtxo.input.outputIndex);
     if (spentBy === undefined) return { kind: "spent" };
     const spender = await this.provider.fetchUTxOs(spentBy);
-    const byBatch = spender.some((u) => u.output.address === this.deployment.poolAddress);
-    return { kind: "spent", spentBy, byBatch };
+    const datum = orderUtxo.output.plutusData;
+    if (datum === undefined) throw new Error("The order has no datum");
+    const order = parseSwapExactInOrderDatum(datum, this.networkId);
+    const settlement = settlementOf(order, spender, this.deployment.poolAddress);
+    return { kind: "spent", spentBy, settlement };
   }
 
   /** Lovelace the owner pays to place an order of `order`: swap amount plus batcher fee. */
@@ -237,6 +247,27 @@ export class MinswapV2Client {
   }
 
   static lovelaceOf = lovelaceOf;
+}
+
+/**
+ * How the transaction with outputs `spender` settled `order`. Being in a batch is not enough: a
+ * batch also refunds orders, so `filled` needs a receiver output with at least the minimum of a
+ * token. One batch that fills one order and refunds another of the same owner reads as filled.
+ */
+export function settlementOf(
+  order: SwapExactInOrder,
+  spender: UTxO[],
+  poolAddress: string,
+): Settlement {
+  if (!spender.some((u) => u.output.address === poolAddress)) return "cancelled";
+  const filled = spender.some(
+    (u) =>
+      u.output.address === order.successReceiver &&
+      u.output.amount.some(
+        (a) => a.unit !== "lovelace" && BigInt(a.quantity) >= order.minimumReceive,
+      ),
+  );
+  return filled ? "filled" : "refunded";
 }
 
 /** `consumed_by_tx` of output `index` in a Blockfrost-style `/txs/{hash}/utxos` body. */
