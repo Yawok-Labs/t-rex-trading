@@ -86,7 +86,7 @@ jobs:
 
       # Downloads only; never cache generated clusters, configuration or PID files.
       - name: Cache yaci-cli downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.yaci-cli/cardano-node
