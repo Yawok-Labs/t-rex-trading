@@ -10,6 +10,7 @@ t-rex-repo/
 ├── AGENTS.md                   # Guidance for AI coding agents (CLAUDE.md imports it)
 ├── on-chain/                   # Aiken
 ├── off-chain/                  # MeshJS (TypeScript)
+├── frontend/                   # Landing page and dashboard (Vite + React)
 ├── devnet/                     # Yaci DevKit (TypeScript)
 ├── blueprint/                  # CIP-57 Plutus blueprint (drop or build plutus.json here)
 ├── spec/                       # Protocol specification (plain Markdown)
@@ -19,6 +20,7 @@ t-rex-repo/
 ## Quick Start
 
 ```bash
+just frontend # Run the app on preprod: http://localhost:5173
 just build    # Build all components (on-chain first, so the blueprint exists)
 just test     # Build the blueprint, then run every component's tests in order
 just clean    # Remove build artifacts
@@ -47,6 +49,36 @@ The `off-chain/` directory contains the transaction building and submission logi
 just build-off-chain
 just test-off-chain
 ```
+
+## Frontend
+
+```bash
+just frontend   # builds what it needs, then serves http://localhost:5173
+```
+
+The app is in English and Spanish. The landing page (`/`) follows one example order from the post on
+X to the trade, and `/#/how` plays six situations on a map of the vault, the contract and Minswap.
+The dashboard (`/#/app`) is the real thing. It charts the MIN/ADA pool from its
+transactions on chain, quotes a swap and writes the post that orders it, and shows the vault, the
+bot's limits and how each order ended. With a CIP-30 wallet on preprod, anyone can open their own
+vault, deposit, and close it to recover the funds. It suggests Lace and Eternl, and does not offer
+Brave's built-in wallet, which documents no preprod support.
+
+MIN has no registered decimals on preprod: the app shows it with the 6 it has on mainnet. The
+ADA/USD chart is Coinbase's public market, read only when you open it and only for reference: the
+bot does not use it. Charts are drawn with TradingView's
+[Lightweight Charts](https://github.com/tradingview/lightweight-charts) (Apache-2.0).
+
+It runs on **Koios without a key**. To use your own Koios, Blockfrost or Demeter key, click
+**Provider** in the app (the key stays in that browser tab), or copy
+[`frontend/.env.example`](frontend/.env.example) to `frontend/.env.local`. Never set a key for a
+build you publish: it would end up in the page.
+
+Koios sends no CORS header, so the app's server forwards `/koios/*` to
+`https://preprod.koios.rest/*`. A static host of `frontend/dist` needs the same rewrite.
+
+A vault opened in the app lists this project's agent. The bot trades one vault at a time: save the
+vault's record from the app and run the bot with `VAULT_DEPLOYMENT=<record file>`.
 
 ## contracts-library (beta)
 
@@ -84,7 +116,7 @@ Public networks also need a [Demeter](https://demeter.run) API key for that netw
 
 ```bash
 just lint     # Aiken formatting, ESLint, TypeScript type check and Prettier
-just test     # On-chain tests, off-chain unit tests and the devnet end-to-end test
+just test     # On-chain tests, off-chain and frontend unit tests and the devnet end-to-end test
 ```
 
 The same checks run in CI on every push and pull request (`.github/workflows/ci.yml`).
@@ -108,12 +140,16 @@ Specs: [`spec/vault.md`](spec/vault.md), [`spec/swap_policy.md`](spec/swap_polic
 
 Transactions:
 
-| Step                                    | Transaction                                                        |
-| --------------------------------------- | ------------------------------------------------------------------ |
-| Launch config (agent 1-of-1)            | `d5b6f61352628bb53ccf27b6144c6aeef60295b714c24aa040a60a57e9dc27c2` |
-| Mint vault, register `swap_policy`      | `973d3d03ff9eadf225eefa74ee6b8a9d3e2e4ad1575bbc3c3b8cc8a45f7feb41` |
-| Deposit 100 ADA                         | `bdefcf8ce02092091aa4eace08c5462cdfb2a3211d6df4c928b388be80effe06` |
-| Agent swaps 10 ADA → MIN from the vault | `b7eeddbe260c517a538ff8b96ef5fe9af600b60bed60ed0a513725b925f5ab43` |
+| Step                                     | Transaction                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| Launch config (agent 1-of-1)             | `d5b6f61352628bb53ccf27b6144c6aeef60295b714c24aa040a60a57e9dc27c2` |
+| Mint vault, register `swap_policy`       | `973d3d03ff9eadf225eefa74ee6b8a9d3e2e4ad1575bbc3c3b8cc8a45f7feb41` |
+| Deposit 100 ADA                          | `bdefcf8ce02092091aa4eace08c5462cdfb2a3211d6df4c928b388be80effe06` |
+| Agent orders 10 ADA → MIN from the vault | `b7eeddbe260c517a538ff8b96ef5fe9af600b60bed60ed0a513725b925f5ab43` |
+
+Minswap's batcher processed that order in `e3ae099216f74fb4c9c90e037f2457698ee5bb9b2242bb8346ec68ee9b953703`
+and **refunded** it: another trade had moved the pool's price 1.2 % and the order accepted 1 %.
+The 10 ADA went to the owner's wallet, as the policy requires; the batcher kept its 2 ADA fee.
 
 The `swap_policy` hash is per vault: it is parameterised by the vault's script
 hash and the owner's limits. Reproduce or operate it from `off-chain/`
