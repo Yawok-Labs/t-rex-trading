@@ -15,7 +15,9 @@ import {
   vaultAt,
 } from "../lib/scenes";
 import { useQuote } from "../lib/useQuote";
+import type { VaultData } from "../lib/useVault";
 import { SiteHeader } from "./Brand";
+import { Guide } from "./Guide";
 import { Icon, type IconName, PATHS } from "./Icon";
 
 // "How it works": a map of who holds what, where six short situations play out.
@@ -193,6 +195,9 @@ function Node(p: {
   );
 }
 
+const scrolling = () =>
+  matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+
 function useScenes() {
   const [still] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [playing, setPlaying] = useState(!still);
@@ -241,7 +246,7 @@ function useScenes() {
   };
 }
 
-export function How({ chain }: { chain: Chain | undefined }) {
+export function How({ chain, data }: { chain: Chain | undefined; data: VaultData }) {
   const texts = useText();
   const t = texts.how;
   const { scene, beat: index, arrived, run, playing, toggle, pick } = useScenes();
@@ -282,10 +287,10 @@ export function How({ chain }: { chain: Chain | undefined }) {
   const common = { layout };
 
   return (
-    <div className="landing">
+    <main className="landing">
       <div className="first">
         <SiteHeader how />
-        <main className="how">
+        <div className="how">
           <div>
             <div>
               <h1>{t.title}</h1>
@@ -406,11 +411,25 @@ export function How({ chain }: { chain: Chain | undefined }) {
               )}
             </svg>
           </section>
-        </main>
+        </div>
         <div className="fine">
           <p>{t.fine}</p>
+          <p className="jumps">
+            {(["commands", "questions"] as const).map((id) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  document.getElementById(id)?.scrollIntoView({ behavior: scrolling() });
+                }}
+              >
+                {texts.guide[id]} <Icon name="down" />
+              </button>
+            ))}
+          </p>
         </div>
       </div>
-    </div>
+      <Guide chain={chain} data={data} />
+    </main>
   );
 }

@@ -128,6 +128,77 @@ export const es: Dict = {
       },
     },
   },
+  guide: {
+    commands: "Comandos",
+    lead: "Menciona al bot en X y escribe un comando justo después de su nombre.",
+    list: {
+      swap: {
+        does: "Compra MIN con ADA del vault. Los MIN van a la wallet del dueño.",
+        parts: [
+          ["<amount>", "Cuánto ADA vendes, 50 como máximo. Siempre un número, nunca “all”."],
+          ["ADA to MIN", "El único par que opera. No vende MIN."],
+          [
+            "slippage <percent>%",
+            "Opcional. Cuánto puede empeorar el precio, 3% como máximo. Si no lo pones, 1%.",
+          ],
+        ],
+      },
+      balance: { does: "Responde cuánto ADA queda en el vault. No mueve nada." },
+      help: { does: "Responde con la lista de comandos. No mueve nada." },
+    },
+    use: "Probar",
+    tryTitle: "Prueba un comando",
+    tryNote: "Solo es práctica: no se publica ni se envía nada. El bot responde en inglés.",
+    tryLabel: "Tu comando",
+    works: "Estos funcionan",
+    fails: "Estos no",
+    result: {
+      refused: "Rechazado. El bot no lo entiende, así que no mueve nada.",
+      over: "Rechazado. Pasa los límites del vault, así que no mueve nada.",
+      help: "Aceptado. Solo responde.",
+      balance: "Aceptado. Solo responde.",
+      swap: (ada, min) => `Aceptado. Vende ${ada} ADA por al menos ${min}.`,
+    },
+    notPosts: "Abrir un vault, depositar y cerrarlo no son comandos: eso lo firmas tú en el panel.",
+    questions: "Preguntas",
+    faq: [
+      [
+        "¿El bot puede llevarse mi ADA?",
+        "No. El contrato solo le deja poner órdenes en Minswap que paguen al dueño del vault, de hasta 50 ADA cada una. Sí podría poner órdenes en mal momento dentro de esos límites, y no hay tope diario. Cerrar el vault lo detiene.",
+      ],
+      [
+        "¿El bot tiene mi clave privada?",
+        "No. Firma con su propia clave. La tuya se queda en tu wallet, y solo con la tuya se puede cerrar el vault.",
+      ],
+      [
+        "¿Por qué el bot no me responde?",
+        "Solo obedece a las cuentas que autoriza su operador, hoy la de su dueño, e ignora a las demás. También descarta los posts de hace más de 15 minutos y no responde mientras está apagado.",
+      ],
+      [
+        "¿Cuánto tarda una orden?",
+        "El bot solo pone la orden. Minswap la ejecuta cuando su batcher la toma, y en esta red de pruebas eso ha llegado a tardar más de 13 horas.",
+      ],
+      [
+        "¿Qué pasa si el precio se mueve?",
+        "Si la orden ya no puede darte tu mínimo, Minswap devuelve el ADA a tu wallet, no al vault, y se queda la comisión del batcher. Con más slippage es menos probable, pero aceptas un precio peor.",
+      ],
+      [
+        "¿Cuánto cuesta una orden?",
+        "2 ADA para el batcher de Minswap, aparte de lo que vendes. La comisión del pool ya está incluida en la cotización, y la de la red la paga el bot.",
+      ],
+      ["¿Dónde están los MIN que compré?", "En la wallet del dueño. El vault solo guarda ADA."],
+      [
+        "¿Puedo usarlo con mi propio vault?",
+        "Puedes abrir, fondear y cerrar uno desde el panel. El bot opera un vault a la vez, hoy el del proyecto, así que su operador debe cargar antes el registro del tuyo.",
+      ],
+      [
+        "¿Es dinero real?",
+        "No. Funciona en preprod, una red de pruebas de Cardano, y sus contratos no están auditados. No envíes ADA real.",
+      ],
+    ],
+    madeBy: "Hecho por",
+    botOnX: "El bot en X",
+  },
   chart: {
     title: "Mercado",
     pool: "Pool de Minswap V2, preprod",

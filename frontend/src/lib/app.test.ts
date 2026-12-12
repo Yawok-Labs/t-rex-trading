@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { firstLanguage } from "../i18n";
 import { es } from "../i18n/es";
-import { postUrl, swapCommand } from "./command";
+import { EXAMPLES, placedReply, postUrl, preview, swapCommand } from "./command";
 import { AppError, errorText } from "./errors";
 import { formatAmount, readable } from "./format";
 import { DEMO_VAULT, loadOwnVault, parseRecord } from "./vaults";
@@ -19,6 +19,51 @@ describe("swapCommand", () => {
       ok: true,
       command: { kind: "swap", lovelace, target: "MIN", slippageBps },
     });
+  });
+});
+
+describe("preview", () => {
+  const limits = { maxSwap: 50_000_000n, maxSlippageBps: 300 };
+
+  it.each(EXAMPLES.good)("accepts the example %j", (command) => {
+    expect(preview(command, limits).kind).toBe(command.split(" ")[0]);
+  });
+
+  it.each(EXAMPLES.bad)("refuses the example %j", (command) => {
+    expect(["refused", "over"]).toContain(preview(command, limits).kind);
+  });
+
+  it("gives the bot's own reasons", () => {
+    expect(preview("swap 10 MIN to ADA", limits)).toEqual({
+      kind: "refused",
+      reply: "Only ADA can be swapped from the vault",
+    });
+    expect(preview("swap 80 ADA to MIN", limits)).toEqual({
+      kind: "over",
+      reply: "Failed, nothing was sent: The amount must be in (0, 50.000000 ADA]",
+    });
+    expect(preview("swap 5 ADA to MIN slippage 4%", limits)).toEqual({
+      kind: "over",
+      reply: "Failed, nothing was sent: Slippage is whole bps in [0, 300]",
+    });
+    const help = preview("help", limits);
+    expect(help.kind === "help" && help.reply).toMatch(/^Use: swap/);
+  });
+
+  it("accepts an order exactly at the limits, with 1% slippage by default", () => {
+    expect(preview("swap 50 ADA to MIN slippage 3%", limits)).toEqual({
+      kind: "swap",
+      lovelace: 50_000_000n,
+      slippageBps: 300,
+    });
+    expect(preview("swap 5 ADA to MIN", limits)).toMatchObject({ slippageBps: 100 });
+  });
+
+  it("words the reply to an order as the bot does", () => {
+    expect(placedReply(10_000_000n, 300, 816_031_765n)).toBe(
+      "Order placed on chain: 10 ADA to MIN, min 816031765 base units, slippage 3%. " +
+        "Pending until the Minswap batcher fills it. Tx …",
+    );
   });
 });
 

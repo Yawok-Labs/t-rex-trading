@@ -57,7 +57,9 @@ just frontend   # builds what it needs, then serves http://localhost:5173
 ```
 
 The app is in English and Spanish. The landing page (`/`) follows one example order from the post on
-X to the trade, and `/#/how` plays six situations on a map of the vault, the contract and Minswap.
+X to the trade. `/#/how` plays six situations on a map of the vault, the contract and Minswap; below
+it are the bot's commands, a box to try them against the bot's own parser (nothing is sent), and
+common questions.
 The dashboard (`/#/app`) is the real thing. It charts the MIN/ADA pool from its
 transactions on chain, quotes a swap and writes the post that orders it, and shows the vault, the
 bot's limits and how each order ended. With a CIP-30 wallet on preprod, anyone can open their own
@@ -193,3 +195,11 @@ The X API is prepaid per request: each run stops after `BOT_MAX_X_REQUESTS` bill
 | [Minswap V2](https://github.com/minswap/minswap-dex-v2)                                   | DEX the vault trades on; we only target its on-chain format | GPL-3.0    |
 | [@noble/hashes](https://github.com/paulmillr/noble-hashes)                                | SHA3 for LP token names                                     | MIT        |
 | [Demeter](https://demeter.run)                                                            | Hosted Blockfrost-compatible API for preprod                | Service    |
+
+## Team
+
+T-ReX Trading is designed and built by one person, **Anouk Rímola**:
+[GitHub](https://github.com/AnoukRImola) · [X](https://x.com/Anouk_Rimola) ·
+[LinkedIn](https://www.linkedin.com/in/anouk-r%C3%ADmola-b9915a223).
+
+The bot replies on X as [@T_ReX_Trading](https://x.com/T_ReX_Trading/with_replies).
