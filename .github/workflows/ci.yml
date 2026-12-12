@@ -76,7 +76,7 @@ jobs:
           version: ${{ env.AIKEN_VERSION }}
 
       # yaci-cli and yaci-store are JVM services.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
