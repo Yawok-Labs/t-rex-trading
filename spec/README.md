@@ -25,3 +25,4 @@ against: if the code and the spec disagree, one of them is wrong.
   generated project. Replace it with your own protocol's spec.
 - [`vault.md`](vault.md): the trading vault (IOG smart wallet) and who may do what with it.
 - [`swap_policy.md`](swap_policy.md): the vault spender that allows only owner-paying Minswap V2 swaps.
+- [`bot.md`](bot.md): the bot that turns X mentions into vault swaps, and its safety rules.
