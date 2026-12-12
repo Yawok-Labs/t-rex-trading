@@ -1,25 +1,27 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 
-import { SETTINGS_TOKEN_NAME } from "@contracts-library/meshjs";
-import type { PartEntry, TxInput, UTxO } from "@meshsdk/core";
-import { deserializeAddress, MeshWallet, output, TxBuilder } from "@meshsdk/core";
+import { deserializeAddress, output } from "@meshsdk/core";
 
-import { bundledBlueprint } from "../contract.js";
-import { MinswapV2Client } from "../minswap/client.js";
-import { MINSWAP_V2_PREPROD, PREPROD_MIN } from "../minswap/config.js";
-import { createWalletFromEnv, loadEnv, waitForTx } from "../node.js";
+import { MINSWAP_V2_PREPROD } from "../minswap/config.js";
 import {
-  scriptHash,
-  type SwapLimits,
-  swapOnlyDatum,
-  swapPolicyScript,
-  vaultSwapParts,
-} from "./swap-policy.js";
+  ADA,
+  agentVaultSwap,
+  blueprint,
+  connect,
+  currentState,
+  DEPLOYMENT_PATH,
+  formatAda,
+  loadStored,
+  lovelaceOf,
+  parseAda,
+  rebuild,
+  type StoredDeployment,
+} from "./session.js";
+import { scriptHash, type SwapLimits, swapOnlyDatum, swapPolicyScript } from "./swap-policy.js";
 import {
   closeVaultParts,
   decodeConfigDatum,
   depositParts,
-  findByToken,
   launchConfigParts,
   mintVaultParts,
   type VaultDeployment,
@@ -35,112 +37,11 @@ import {
 //   npx tsx src/vault/cli.ts swap <ada> [bps]    agent: vault -> Minswap ADA/MIN order
 //   npx tsx src/vault/cli.ts close               owner: close the vault, deregister swap_policy
 
-const DEPLOYMENT_PATH = "deployments/preprod-vault.json";
-const ADA = 1_000_000n;
 /** Funds the agent's own wallet (fees and collateral); the agent never holds trading funds. */
 const AGENT_GAS = 20n * ADA;
 
-interface StoredDeployment {
-  network: "preprod";
-  vault: { configSeed: TxInput; vaultSeed: TxInput; ownerKeyHash: string; applyDelayMs: number };
-  agentKeyHash: string;
-  limits: Omit<SwapLimits, "maxSwap" | "maxBatcherFee"> & {
-    maxSwap: string;
-    maxBatcherFee: string;
-  };
-  scripts: {
-    walletHash: string;
-    walletAddress: string;
-    vaultUnit: string;
-    configPolicy: string;
-    configAddress: string;
-    swapPolicyHash: string;
-  };
-  txs: { launchConfig: string; mintVault: string; deposit: string };
-}
-
-const ada = (lovelace: bigint) => `${(Number(lovelace) / 1e6).toFixed(6)} ADA`;
 const keyHashOf = (address: string) => deserializeAddress(address).pubKeyHash;
-
-function lovelaceOf(utxo: UTxO): bigint {
-  return BigInt(utxo.output.amount.find((a) => a.unit === "lovelace")?.quantity ?? "0");
-}
-
-function parseAda(text: string | undefined, max: bigint): bigint {
-  if (text === undefined || !/^\d+(\.\d{1,6})?$/.test(text)) {
-    throw new Error("Give the amount in ADA, e.g. 10 or 2.5");
-  }
-  const [whole = "0", fraction = ""] = text.split(".");
-  const lovelace = BigInt(whole) * ADA + BigInt(fraction.padEnd(6, "0"));
-  if (lovelace <= 0n || lovelace > max) throw new Error(`The amount must be in (0, ${ada(max)}]`);
-  return lovelace;
-}
-
-async function connect() {
-  const loaded = loadEnv();
-  if (!loaded.ok) throw new Error(`Missing configuration: ${loaded.missing.join(", ")}`);
-  const { env } = loaded;
-  if (env.network !== "preprod") throw new Error("The vault CLI runs on preprod only");
-  const agentWords = (process.env.AGENT_MNEMONIC ?? "").trim().split(/\s+/);
-  if (agentWords.length < 12) throw new Error("Missing configuration: AGENT_MNEMONIC");
-  const { wallet: owner, provider } = await createWalletFromEnv(env);
-  const agent = new MeshWallet({
-    networkId: env.networkId,
-    fetcher: provider,
-    submitter: provider,
-    key: { type: "mnemonic", words: agentWords },
-  });
-  await agent.init();
-  const builder = new TxBuilder({ network: env.network, provider });
-  const submit = async (payer: MeshWallet, parts: PartEntry[]) => {
-    const built = await builder.build(parts, { payer });
-    await built.sign();
-    await built.submit();
-    console.log(`  submitted ${built.txHash}`);
-    await waitForTx(provider, built.txHash);
-    return built.txHash;
-  };
-  const outputOf = async (txHash: string, address: string, unit: string) => {
-    const found = findByToken(await provider.fetchUTxOs(txHash), address, unit);
-    if (found === undefined) throw new Error(`no ${unit} output at ${address} in ${txHash}`);
-    return found;
-  };
-  return {
-    provider,
-    owner,
-    agent,
-    ownerAddress: await owner.getChangeAddress(),
-    agentAddress: await agent.getChangeAddress(),
-    client: new MinswapV2Client(MINSWAP_V2_PREPROD, provider, env.network, env.networkId),
-    submit,
-    outputOf,
-  };
-}
-
-function blueprint() {
-  if (bundledBlueprint === null) throw new Error("No blueprint bundled: run `just build` first");
-  return bundledBlueprint;
-}
-
-function loadStored(): StoredDeployment {
-  if (!existsSync(DEPLOYMENT_PATH)) throw new Error(`No ${DEPLOYMENT_PATH}: run init first`);
-  return JSON.parse(readFileSync(DEPLOYMENT_PATH, "utf-8")) as StoredDeployment;
-}
-
-function rebuild(stored: StoredDeployment) {
-  const deployment: VaultDeployment = stored.vault;
-  const scripts = vaultScripts(deployment, 0);
-  const limits: SwapLimits = {
-    ...stored.limits,
-    maxSwap: BigInt(stored.limits.maxSwap),
-    maxBatcherFee: BigInt(stored.limits.maxBatcherFee),
-  };
-  const policy = swapPolicyScript(blueprint(), scripts.walletHash, limits);
-  if (scriptHash(policy) !== stored.scripts.swapPolicyHash) {
-    throw new Error("swap_policy hash differs from the deployment: was the validator changed?");
-  }
-  return { deployment, scripts, limits, policy, datum: swapOnlyDatum(policy) };
-}
+const ada = formatAda;
 
 async function init(args: string[]): Promise<void> {
   if (existsSync(DEPLOYMENT_PATH)) throw new Error(`${DEPLOYMENT_PATH} exists: close it first`);
@@ -226,23 +127,6 @@ async function init(args: string[]): Promise<void> {
   console.log(`deployment written to ${DEPLOYMENT_PATH}`);
 }
 
-async function currentState(c: Awaited<ReturnType<typeof connect>>, stored: StoredDeployment) {
-  const vault = findByToken(
-    await c.provider.fetchAddressUTxOs(stored.scripts.walletAddress),
-    stored.scripts.walletAddress,
-    stored.scripts.vaultUnit,
-  );
-  const configUnit = stored.scripts.configPolicy + SETTINGS_TOKEN_NAME;
-  const config = findByToken(
-    await c.provider.fetchAddressUTxOs(stored.scripts.configAddress),
-    stored.scripts.configAddress,
-    configUnit,
-  );
-  if (vault === undefined) throw new Error("The vault is not on chain (closed?)");
-  if (config === undefined) throw new Error("The config is not on chain");
-  return { vault, config };
-}
-
 async function status(): Promise<void> {
   const stored = loadStored();
   const c = await connect();
@@ -260,32 +144,13 @@ async function status(): Promise<void> {
 
 async function swap(args: string[]): Promise<void> {
   const stored = loadStored();
-  const { scripts, limits, policy, datum } = rebuild(stored);
+  const { limits } = rebuild(stored);
   const lovelace = parseAda(args[0], limits.maxSwap);
   const bps = args[1] === undefined ? 100 : Number(args[1]);
-  if (!Number.isInteger(bps) || bps < 0 || bps > limits.maxSlippageBps) {
-    throw new Error(`Slippage is whole bps in [0, ${limits.maxSlippageBps}]`);
-  }
   const c = await connect();
-  const { vault, config } = await currentState(c, stored);
-  const pool = await c.client.findAdaPool(PREPROD_MIN);
-  const quote = c.client.quoteAdaIn(pool, lovelace, bps);
-  const order = c.client.swapOrderFor(limits.owner, pool, quote);
-  console.log(`agent swaps ${ada(lovelace)} from the vault for >= ${quote.minimumReceive} MIN`);
-  const txHash = await c.submit(
-    c.agent,
-    vaultSwapParts({
-      scripts,
-      walletUtxo: vault,
-      configUtxo: config,
-      datum,
-      policy,
-      pool: pool.utxo,
-      orderAddress: c.client.orderAddressFor(limits.owner),
-      order,
-      agentKeyHash: stored.agentKeyHash,
-    }),
-  );
+  console.log(`agent swaps ${ada(lovelace)} from the vault`);
+  const { txHash, quote } = await agentVaultSwap(c, stored, lovelace, bps);
+  console.log(`minimum received: ${quote.minimumReceive} MIN`);
   console.log(`order placed: ${txHash}  (track it with: just minswap-status ${txHash})`);
 }
 

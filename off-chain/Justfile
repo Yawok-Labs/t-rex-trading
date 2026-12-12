@@ -109,3 +109,19 @@ vault-swap ada slippage_bps="100": _install
 # Owner: close the vault and get its funds back.
 vault-close: _install
     npx tsx src/vault/cli.ts close
+
+# --- Bot (preprod; commands from a local source or X mentions) ---
+# Swaps are only quoted unless BOT_LIVE=1 in .env.local. State lives in .bot/ (gitignored).
+
+# Run one command locally, e.g. just bot-say "swap 5 ADA to MIN". No X credits are spent.
+bot-say +command: _install
+    npx tsx src/bot/cli.ts say {{command}}
+
+# Refresh the X OAuth 2.0 token and check its scopes. Not billed.
+bot-x-check: _install
+    npx tsx src/bot/cli.ts x-check
+
+# Read X mentions <polls> times (BOT_POLL_INTERVAL_S apart), act and reply. Billed per request,
+# capped at BOT_MAX_X_REQUESTS per run.
+bot-x-run polls="1": _install
+    npx tsx src/bot/cli.ts x-run {{polls}}

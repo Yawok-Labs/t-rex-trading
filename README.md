@@ -126,6 +126,25 @@ just -f off-chain/Justfile vault-swap 10       # agent: vault -> Minswap ADA/MIN
 just -f off-chain/Justfile vault-close         # owner: close and recover funds
 ```
 
+## Bot
+
+The bot reads commands from mentions of its X account and has the agent place vault swaps;
+`swap_policy` still decides on chain what the agent may do. Commands:
+`swap <amount> ADA to MIN [slippage <percent>%]`, `balance`, `help`. Rules, credentials and
+costs: [`spec/bot.md`](spec/bot.md).
+
+Configure it in `off-chain/.env.local` (see [`off-chain/.env.example`](off-chain/.env.example)):
+`BOT_ALLOWED_AUTHORS`, and the bot account's X OAuth 2.0 client and tokens. Swaps are only
+quoted unless `BOT_LIVE=1`.
+
+```bash
+just -f off-chain/Justfile bot-say "swap 5 ADA to MIN"   # local command, no X involved
+just -f off-chain/Justfile bot-x-check                   # refresh the X token, check scopes
+just -f off-chain/Justfile bot-x-run 3                   # poll X mentions 3 times, act, reply
+```
+
+The X API is prepaid per request: each run stops after `BOT_MAX_X_REQUESTS` billable requests.
+
 ## Third-party components
 
 | Component                                                                                 | Use                                                         | License    |
