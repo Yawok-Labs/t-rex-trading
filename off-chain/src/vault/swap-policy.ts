@@ -3,6 +3,7 @@ import type { Data, PartEntry, PlutusScript, UTxO } from "@meshsdk/core";
 import { applyParamsToScript, mConStr0, referenceInput, resolveScriptHash } from "@meshsdk/core";
 
 import { type Blueprint, findValidator } from "../contract.js";
+import { MinswapV2Client } from "../minswap/client.js";
 import { swapExactInOrderDatum, type SwapExactInOrder } from "../minswap/datum.js";
 import { agentSpendParts, VAULT_TOKEN_NAME, type VaultScripts } from "./vault.js";
 
@@ -67,7 +68,7 @@ export function swapOnlyDatum(script: PlutusScript): WalletDatum {
 
 /**
  * Parts of an agent swap: the vault pays one Minswap order at `orderAddress`
- * (swap amount plus batcher fee, with the order datum inline), reading `pool`
+ * (swap amount, batcher fee and output deposit, with the order datum inline), reading `pool`
  * so `swap_policy` can check the order's minimum against the pool's quote.
  */
 export function vaultSwapParts(p: {
@@ -81,7 +82,7 @@ export function vaultSwapParts(p: {
   order: SwapExactInOrder;
   agentKeyHash: string;
 }): PartEntry[] {
-  const lovelace = p.order.swapAmount + p.order.maxBatcherFee;
+  const lovelace = MinswapV2Client.lockedLovelace(p.order);
   return [
     ...agentSpendParts({
       scripts: p.scripts,

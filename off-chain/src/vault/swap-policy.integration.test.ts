@@ -6,6 +6,7 @@ import {
   mConStr1,
   mint,
   output,
+  referenceInput,
   resolveNativeScriptHash,
   TxBuilder,
   YaciProvider,
@@ -15,7 +16,11 @@ import { describe, expect, it } from "vitest";
 import { bundledBlueprint } from "../contract.js";
 import { MinswapV2Client } from "../minswap/client.js";
 import type { MinswapV2Deployment } from "../minswap/config.js";
-import { parseSwapExactInOrderDatum, type SwapExactInOrder } from "../minswap/datum.js";
+import {
+  parseSwapExactInOrderDatum,
+  type SwapExactInOrder,
+  swapExactInOrderDatum,
+} from "../minswap/datum.js";
 import { amountOut, applySlippage, type Asset, lpAssetName } from "../minswap/math.js";
 import { resolveNetwork, waitForTx } from "../node.js";
 import { canRun, fundedWallet, indexerUrl, adminUrl, signAndSubmit } from "../testing/devnet.js";
@@ -222,6 +227,33 @@ function poolDatum() {
     await expect(submit(agent.wallet, swapParts(orderFor(51n * ADA)))).rejects.toThrow();
     // Rejected: no pool to check the price against.
     await expect(submit(agent.wallet, swapParts(orderFor(10n * ADA), false))).rejects.toThrow();
+    // Rejected: an order without the ADA its output needs, which no batcher would fill.
+    const short = orderFor(10n * ADA);
+    await expect(
+      submit(agent.wallet, [
+        ...agentSpendParts({
+          scripts,
+          walletUtxo: vault,
+          configUtxo,
+          datum,
+          payouts: [
+            {
+              address: orderAddress,
+              value: [
+                {
+                  unit: "lovelace",
+                  quantity: (short.swapAmount + short.maxBatcherFee).toString(),
+                },
+              ],
+              datum: swapExactInOrderDatum(short),
+            },
+          ],
+          signers: [agentKeyHash],
+          spenderScripts: [policy],
+        }),
+        referenceInput({ utxo: pool }),
+      ]),
+    ).rejects.toThrow();
     // Rejected: vault lovelace paid straight to the agent.
     await expect(
       submit(

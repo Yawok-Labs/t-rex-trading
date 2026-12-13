@@ -40,7 +40,9 @@ Let an **order** be any output at the order script. Every order must:
 5. ask for at least `quote * (10000 - max_slippage_bps) / 10000`, rounded
    down, where `quote` is the pool's constant-product output with its fee on
    asset A, rounded down (the same integer maths as the off-chain client);
-6. hold exactly `swap amount + batcher fee` lovelace and nothing else.
+6. hold exactly `swap amount + batcher fee + 2 ADA` and nothing else. The 2 ADA
+   are the output deposit: the minimum ADA of the output that takes the bought
+   tokens to the owner.
 
 And for the transaction as a whole:
 
@@ -57,6 +59,9 @@ And for the transaction as a whole:
   order's minimum to the live pool state, which the agent cannot forge (the
   pool must carry Minswap's authentication token; reference inputs must be
   unspent, so the state is current).
+- An order cannot get stuck for lack of ADA: Minswap's batcher leaves an order
+  without the output deposit unfilled, so rule 6 refuses it. The deposit is
+  fixed and goes to the owner with the tokens or the refund.
 - Size is bounded per transaction by rule 7; the wallet's own spending limits
   (e.g. `lovelace_spending_period_limit`) can bound it per period.
 
@@ -77,4 +82,4 @@ And for the transaction as a whole:
 - `off-chain/src/vault/swap-policy.integration.test.ts`: on a Yaci devnet, with
   a stand-in pool, the agent places a valid order from the vault, and is
   refused for a foreign receiver, a foreign canceller, a minimum below the
-  slippage floor, a swap above the cap, a missing pool, and a direct payout.
+  slippage floor, an order without its output deposit, a swap above the cap, a missing pool, and a direct payout.

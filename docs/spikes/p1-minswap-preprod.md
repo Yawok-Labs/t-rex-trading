@@ -35,9 +35,10 @@ in [`off-chain/src/minswap/config.ts`](../../off-chain/src/minswap/config.ts).
 4. **Provider caching.** Demeter caches `/txs/{hash}/utxos` for minutes, so `consumed_by_tx` can
    report a spent order as unspent. Order status is decided from the unspent set at the order
    address instead.
-5. **The preprod batcher is intermittent.** It executes orders from several unrelated wallets, but
-   one order per batch, with gaps of an hour or more, and at least 100 orders sit unexecuted at the
-   enterprise order address. Placing an order is not a swap: execution has to be observed.
+5. **An order needs an output deposit.** Besides the swap amount and the batcher fee it must bring
+   the minimum ADA of the output that carries the bought tokens; this client adds 2 ADA. The batcher
+   leaves an order without it waiting, and placing an order is not a swap: execution has to be
+   observed. This spike first blamed an intermittent batcher (corrected on 2026-12-13, see below).
 
 ## Evidence
 
@@ -58,8 +59,16 @@ Order 1 waited 13 h 40 min. At 17:20:35 UTC another trade moved the pool by abou
 17:21:09 the batcher processed the order in
 [`e3ae0992…3703`](https://preprod.cardanoscan.io/transaction/e3ae099216f74fb4c9c90e037f2457698ee5bb9b2242bb8346ec68ee9b953703).
 The pool then gave 830,977,345 MIN, 0.34 % under the minimum, so it returned 10 ADA and kept the
-2 ADA fee. A 1 % slippage is too tight for waits this long. `minswap-status` now tells filled,
-refunded and cancelled orders apart.
+2 ADA fee. `minswap-status` now tells filled, refunded and cancelled orders apart.
+
+Correction, 2026-12-13: the wait came from the order itself, which locked 12 ADA for a 10 ADA swap
+and so had no output deposit. Among the latest 400 preprod order transactions, the comparable ADA
+orders that carried at least 1.5 ADA more were batched within five minutes. The same 10 ADA swap
+with 14 ADA locked
+([`af82e165…9dabc`](https://preprod.cardanoscan.io/transaction/af82e1650cb1ff861f3ccaa276b7997e45d3b7026d70526ebd9a0c882ac9dabc))
+was filled in under a minute by
+[`c1053e3c…0c68c`](https://preprod.cardanoscan.io/transaction/c1053e3c10bb4aa1c7601fd7fce8b06c07232e6f6534840440213a3f9100c68c):
+836,702,941 MIN base units reached the owner.
 
 ## Reproduce
 

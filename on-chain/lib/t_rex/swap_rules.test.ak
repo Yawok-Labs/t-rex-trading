@@ -10,7 +10,8 @@ use cardano/transaction.{
 }
 use t_rex/swap_rules.{
   ExactAmount, NoReceiverDatum, Order, PairAsset, Pool, SignedBy, SwapIn,
-  SwapLimits, amount_out, limits_valid, lp_name, swaps_only, within_slippage,
+  SwapLimits, amount_out, limits_valid, lp_name, order_output_deposit,
+  swaps_only, within_slippage,
 }
 
 // ---------------------------------------------------------------- fixtures
@@ -42,6 +43,10 @@ const quote = 19_799_803
 const floor = 19_601_804
 
 const batcher_fee = 2_000_000
+
+/// What an order holds on top of its swap: the batcher fee and the 2 ADA that
+/// leave with the bought tokens. Written out, so a change of rule shows here.
+const order_extra = 4_000_000
 
 fn owner() -> Address {
   from_verification_key(owner_key) |> with_delegation_key(owner_stake)
@@ -148,7 +153,7 @@ fn order_raw(datum: Data, lovelace: Int) -> Output {
 }
 
 fn order_of(datum: Order) -> Output {
-  order_raw(datum, swap + batcher_fee)
+  order_raw(datum, swap + order_extra)
 }
 
 fn order() -> Output {
@@ -190,7 +195,7 @@ fn tx(
 fn swap_tx(order_output: Output) -> Transaction {
   tx(
     wallet(100 * ada),
-    [order_output, wallet(100 * ada - swap - batcher_fee)],
+    [order_output, wallet(100 * ada - swap - order_extra)],
     [pool()],
   )
 }
@@ -249,7 +254,7 @@ test accepts_the_agent_paying_its_own_change() {
       wallet(100 * ada),
       [
         order(),
-        wallet(100 * ada - swap - batcher_fee),
+        wallet(100 * ada - swap - order_extra),
         Output {
           address: agent(),
           value: assets.from_lovelace(5 * ada),
@@ -270,7 +275,7 @@ test rejects_vault_lovelace_sent_to_the_agent() fail {
       wallet(100 * ada),
       [
         order(),
-        wallet(90 * ada - swap - batcher_fee),
+        wallet(90 * ada - swap - order_extra),
         Output {
           address: agent(),
           value: assets.from_lovelace(10 * ada),
@@ -289,7 +294,7 @@ test rejects_a_token_taken_from_the_vault() fail {
     value: wallet(100 * ada).value |> assets.add(min_policy, "MIN", 5),
   }
   check(
-    tx(wallet_in, [order(), wallet(100 * ada - swap - batcher_fee)], [pool()]),
+    tx(wallet_in, [order(), wallet(100 * ada - swap - order_extra)], [pool()]),
   )
 }
 
@@ -314,7 +319,7 @@ test rejects_a_receiver_datum() fail {
   expect [c, r, rd, p, _, l, s, f, e] = fields
   let pd = builtin.constr_data(2, [builtin.b_data(owner_key)])
   let raw = builtin.constr_data(0, [c, r, rd, p, pd, l, s, f, e])
-  check(swap_tx(order_raw(raw, swap + batcher_fee)))
+  check(swap_tx(order_raw(raw, swap + order_extra)))
 }
 
 test accepts_the_raw_order_layout() {
@@ -323,7 +328,7 @@ test accepts_the_raw_order_layout() {
   let fields = order_fields()
   expect [c, r, rd, p, pd, l, s, f, e] = fields
   let raw = builtin.constr_data(0, [c, r, rd, p, pd, l, s, f, e])
-  check(swap_tx(order_raw(raw, swap + batcher_fee)))
+  check(swap_tx(order_raw(raw, swap + order_extra)))
 }
 
 test rejects_a_foreign_order_stake_credential() fail {
@@ -398,8 +403,8 @@ test rejects_a_swap_above_the_cap() fail {
     tx(
       wallet(100 * ada),
       [
-        order_raw(datum, big + batcher_fee),
-        wallet(100 * ada - big - batcher_fee),
+        order_raw(datum, big + order_extra),
+        wallet(100 * ada - big - order_extra),
       ],
       [pool()],
     ),
@@ -417,11 +422,11 @@ test rejects_orders_that_together_exceed_the_cap() fail {
       killable: True,
     },
   }
-  let each = order_raw(datum, part + batcher_fee)
+  let each = order_raw(datum, part + order_extra)
   check(
     tx(
       wallet(100 * ada),
-      [each, each, wallet(100 * ada - 2 * ( part + batcher_fee ))],
+      [each, each, wallet(100 * ada - 2 * ( part + order_extra ))],
       [pool()],
     ),
   )
@@ -430,12 +435,26 @@ test rejects_orders_that_together_exceed_the_cap() fail {
 test rejects_a_batcher_fee_above_the_cap() fail {
   let fee = batcher_fee + 1
   check(
-    swap_tx(order_raw(Order { ..order_datum(), batcher_fee: fee }, swap + fee)),
+    swap_tx(
+      order_raw(
+        Order { ..order_datum(), batcher_fee: fee },
+        swap + fee + order_output_deposit,
+      ),
+    ),
   )
 }
 
-test rejects_an_order_value_above_swap_plus_fee() fail {
-  check(swap_tx(order_raw(order_datum(), swap + batcher_fee + 1)))
+/// Batchers never fill such an order: the tokens would leave without their ADA.
+test rejects_an_order_without_its_output_deposit() fail {
+  check(swap_tx(order_raw(order_datum(), swap + batcher_fee)))
+}
+
+test rejects_an_order_one_lovelace_short() fail {
+  check(swap_tx(order_raw(order_datum(), swap + order_extra - 1)))
+}
+
+test rejects_an_order_value_above_swap_fee_and_deposit() fail {
+  check(swap_tx(order_raw(order_datum(), swap + order_extra + 1)))
 }
 
 test rejects_an_order_carrying_a_token() fail {
@@ -463,7 +482,7 @@ test rejects_swap_all_amounts() fail {
   let fields = order_fields()
   expect [c, r, rd, p, pd, l, _, f, e] = fields
   let raw = builtin.constr_data(0, [c, r, rd, p, pd, l, step, f, e])
-  check(swap_tx(order_raw(raw, swap + batcher_fee)))
+  check(swap_tx(order_raw(raw, swap + order_extra)))
 }
 
 test rejects_other_order_steps() fail {
@@ -473,14 +492,14 @@ test rejects_other_order_steps() fail {
     0,
     [c, r, rd, p, pd, l, builtin.constr_data(1, [builtin.i_data(0)]), f, e],
   )
-  check(swap_tx(order_raw(raw, swap + batcher_fee)))
+  check(swap_tx(order_raw(raw, swap + order_extra)))
 }
 
 // ---------------------------------------------------------------- rejected: the pool
 
 test rejects_a_missing_pool() fail {
   check(
-    tx(wallet(100 * ada), [order(), wallet(100 * ada - swap - batcher_fee)], []),
+    tx(wallet(100 * ada), [order(), wallet(100 * ada - swap - order_extra)], []),
   )
 }
 
@@ -488,7 +507,7 @@ test rejects_an_unauthenticated_pool() fail {
   check(
     tx(
       wallet(100 * ada),
-      [order(), wallet(100 * ada - swap - batcher_fee)],
+      [order(), wallet(100 * ada - swap - order_extra)],
       [pool_with(pool_datum(), 0)],
     ),
   )
@@ -529,7 +548,7 @@ test rejects_a_pool_without_ada() fail {
   check(
     tx(
       wallet(100 * ada),
-      [order_of(datum), wallet(100 * ada - swap - batcher_fee)],
+      [order_of(datum), wallet(100 * ada - swap - order_extra)],
       [pool_with(Pool { ..pool_datum(), asset_a: a, asset_b: b }, 1)],
     ),
   )

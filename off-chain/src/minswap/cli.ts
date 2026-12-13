@@ -88,7 +88,9 @@ async function swap(args: string[]): Promise<void> {
   await built.sign();
   await built.submit();
   console.log(`order submitted: ${built.txHash}`);
-  console.log(`  locked: ${ada(MinswapV2Client.lockedLovelace(order))} (swap + max batcher fee)`);
+  console.log(
+    `  locked: ${ada(MinswapV2Client.lockedLovelace(order))} (swap + max batcher fee + output deposit)`,
+  );
   console.log(`  minimum receive: ${q.minimumReceive} MIN, expected ${q.expectedOut}`);
   await waitForTx(provider, built.txHash);
   console.log("order is on chain; a batcher executes it later. Check with: status <txHash>");

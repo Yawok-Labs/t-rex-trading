@@ -151,7 +151,8 @@ describe("MinswapV2Client quotes and orders", () => {
       killable: true,
       maxBatcherFee: D.defaultBatcherFee,
     });
-    expect(MinswapV2Client.lockedLovelace(order)).toBe(12_000_000n);
+    // 10 ADA swapped, 2 ADA batcher fee, 2 ADA for the output that carries the tokens.
+    expect(MinswapV2Client.lockedLovelace(order)).toBe(14_000_000n);
   });
 
   it("refuses to cancel an order whose canceller is someone else", async () => {

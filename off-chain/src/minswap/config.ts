@@ -40,6 +40,13 @@ export const MINSWAP_V2_PREPROD: MinswapV2Deployment = {
   defaultBatcherFee: 2_000_000n,
 };
 
+/**
+ * Lovelace an order carries on top of its swap amount and batcher fee. The bought tokens go to
+ * the owner in an output that needs its own minimum ADA, and the order has to bring it: batchers
+ * leave an order without it unfilled. `swap_policy` requires exactly this amount. It returns to the owner with the tokens, or with a refund.
+ */
+export const ORDER_OUTPUT_DEPOSIT = 2_000_000n;
+
 /** Trading fees are numerators over this denominator (`utils.default_fee_denominator`). */
 export const FEE_DENOMINATOR = 10_000n;
 
