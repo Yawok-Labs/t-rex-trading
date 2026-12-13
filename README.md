@@ -27,14 +27,22 @@ Today the bot trades ADA for MIN only, and one vault at a time.
 
 ## It works on preprod
 
-On 2026-12-13 [a post on X](https://x.com/Anouk_Rimola/status/2132005586875388074) ordered a 5 ADA swap:
+On 2026-12-13 [this post on X](https://x.com/Anouk_Rimola/status/2132023526647632228) ordered a 5 ADA
+swap, and the bot answered with its transaction:
+
+<img src="docs/img/x-swap.png" width="480" alt="A post on X orders a swap of 5 ADA to MIN; the bot replies that the order is on chain, with its transaction hash" />
 
 | Step                        | Transaction                                                                                                                    |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| The vault places the order  | [`79babcc8…5c7c`](https://preprod.cardanoscan.io/transaction/79babcc8f82e1598e0417500cf6353528640cb244ad5411950ec405b55580c7c) |
-| Minswap fills it 34 s later | [`fbaa8349…6e2b`](https://preprod.cardanoscan.io/transaction/fbaa83492230b4534fd911258f2771fcb218e99f076147a6c97b3af541a96e2b) |
+| The vault places the order  | [`680f623f…825d`](https://preprod.cardanoscan.io/transaction/680f623fa5ded735079eee3ceb2bc9a6c5dbfdcf5769fabc05ce37bbdcac825d) |
+| Minswap fills it 13 s later | [`cc8a1b1e…e6ed`](https://preprod.cardanoscan.io/transaction/cc8a1b1e83eb8cf9fb730cadb8b8f3aabb8d31baf0722891a40853341ff2e6ed) |
 
-The owner received 418.315531 MIN. Addresses and every other transaction are in
+The owner received 418.303588 MIN. The vault's limit is 50 ADA per order, so the bot refused
+[a post that asked for 80](https://x.com/Anouk_Rimola/status/2132022413185409493), and nothing moved:
+
+<img src="docs/img/x-limit.png" width="480" alt="A post on X asks to swap 80 ADA; the bot replies that nothing was sent because the amount must be 50 ADA at most" />
+
+Addresses and every other transaction are in
 [Preprod deployment](#preprod-deployment).
 
 ## Business model
@@ -86,7 +94,10 @@ X to the trade. `/#/how` plays six situations on a map of the vault, the contrac
 it are the bot's commands, a box to try them against the bot's own parser (nothing is sent), and
 common questions.
 
-The dashboard (`/#/app`) is the real thing. It charts the MIN/ADA pool from its
+![The dashboard: the MIN/ADA chart, the order panel, the vault's filled orders and the bot's limits](docs/img/dashboard.png)
+
+The dashboard (`/#/app`) is the real thing. Anyone can look around and practise an order, but the bot
+trades the project's vault only for its owner: X bills every post it reads and answers. It charts the MIN/ADA pool from its
 transactions on chain, quotes a swap and writes the post that orders it, and shows the vault, the
 bot's limits and how each order ended. With a CIP-30 wallet on preprod, you can open your own
 vault, deposit, and close it to recover the funds. It suggests Lace and Eternl, and does not offer
@@ -166,9 +177,16 @@ Transactions:
 | Order 1 filled: 836.661886 MIN       | `94fc49bc0eeda5e6bff75f4abc688c34c055ea73bf1a8d72feb6e65e806e49be` |
 | Order 2: 5 ADA → MIN, post on X      | `79babcc8f82e1598e0417500cf6353528640cb244ad5411950ec405b55580c7c` |
 | Order 2 filled: 418.315531 MIN       | `fbaa83492230b4534fd911258f2771fcb218e99f076147a6c97b3af541a96e2b` |
+| Order 3: 5 ADA → MIN, post on X      | `680f623fa5ded735079eee3ceb2bc9a6c5dbfdcf5769fabc05ce37bbdcac825d` |
+| Order 3 filled: 418.303588 MIN       | `cc8a1b1e83eb8cf9fb730cadb8b8f3aabb8d31baf0722891a40853341ff2e6ed` |
 
-Both fills also returned the order's 2 ADA output deposit to the owner. MIN amounts use 6 decimals,
+Every fill also returned the order's 2 ADA output deposit to the owner. MIN amounts use 6 decimals,
 as on mainnet.
+
+The app was tried the same day with a real wallet, Eternl: it
+[opened a vault with 50 ADA](https://preprod.cardanoscan.io/transaction/27bf836fab6ed25ce740758b3062ba0e1095ab237faffc18262c72e79f8736eb) in three
+signatures, then [closed it](https://preprod.cardanoscan.io/transaction/c85a3f5b94b18a9164c586c8761594c0ccebd5c13421e38197526e8a30e7c95a) and got
+the deposit back.
 
 An earlier vault, `addr_test1wqdv0ql6k900xck5pscjg8z0jrl86at8qje6wee6t0r2p7g5pxf5h`, never got an
 order filled. Its policy allowed only `swap + batcher fee` in an order, without the minimum ADA
