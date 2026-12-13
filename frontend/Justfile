@@ -23,7 +23,8 @@ lint: _install _library
     @npm run --silent lint
     @npm run --silent typecheck
 
-# Development server on http://localhost:5173.
+# Development server on http://localhost:5173. The script passes --force because Vite would
+# otherwise keep serving a cached copy of the off-chain library after it is rebuilt.
 dev: _install _library
     npm run dev
 

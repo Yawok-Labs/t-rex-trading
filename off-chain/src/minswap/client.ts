@@ -9,7 +9,7 @@ import {
   TxBuilder,
 } from "@meshsdk/core";
 
-import type { MinswapV2Deployment } from "./config.js";
+import { type MinswapV2Deployment, ORDER_OUTPUT_DEPOSIT } from "./config.js";
 import {
   CANCEL_ORDER_BY_OWNER,
   parsePoolDatum,
@@ -167,7 +167,7 @@ export class MinswapV2Client {
       [
         output({
           address: this.orderAddressFor(owner),
-          value: { lovelace: order.swapAmount + order.maxBatcherFee },
+          value: { lovelace: MinswapV2Client.lockedLovelace(order) },
           datum: { type: "inline", data: swapExactInOrderDatum(order) },
           label: "order",
         }),
@@ -241,9 +241,9 @@ export class MinswapV2Client {
     return { kind: "spent", spentBy, settlement };
   }
 
-  /** Lovelace the owner pays to place an order of `order`: swap amount plus batcher fee. */
+  /** Lovelace `order` locks: swap amount, batcher fee and the deposit of its output. */
   static lockedLovelace(order: SwapExactInOrder): bigint {
-    return order.swapAmount + order.maxBatcherFee;
+    return order.swapAmount + order.maxBatcherFee + ORDER_OUTPUT_DEPOSIT;
   }
 
   static lovelaceOf = lovelaceOf;

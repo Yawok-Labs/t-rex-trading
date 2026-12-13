@@ -175,7 +175,7 @@ export const en = {
       ],
       [
         "How long does an order take?",
-        "The bot only places the order. Minswap fills it when its batcher picks it up, and on this testnet that has taken more than 13 hours.",
+        "The bot only places the order. Minswap fills it when its batcher picks it up, on this testnet usually within a couple of minutes.",
       ],
       [
         "What if the price moves?",
@@ -183,7 +183,7 @@ export const en = {
       ],
       [
         "What does an order cost?",
-        "2 ADA for Minswap’s batcher, on top of the amount you sell. The pool’s own fee is already in the quote, and the bot pays the network fee.",
+        "2 ADA for Minswap’s batcher, on top of the amount you sell. Another 2 ADA travel with the order and reach your wallet with the MIN. The pool’s own fee is already in the quote, and the bot pays the network fee.",
       ],
       ["Where is the MIN I bought?", "In the owner’s wallet. The vault only holds ADA."],
       [
@@ -249,7 +249,7 @@ export const en = {
     slippage: "Max slippage",
     least: "You get at least",
     amountError: (max: string) => `Enter up to ${max} ADA, with at most 6 decimals`,
-    tooMuch: "The vault does not hold enough ADA for this order and its fee",
+    tooMuch: "The vault does not hold enough ADA for this order, its fee and its deposit",
     post: "Your post",
     noPost: "Fix the amount to see the post",
     copy: "Copy the post",

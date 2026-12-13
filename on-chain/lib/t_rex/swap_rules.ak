@@ -22,6 +22,12 @@ pub const pool_auth_name: AssetName = "MSP"
 /// Denominator of Minswap trading fees and of our slippage limit (basis points).
 pub const fee_denominator: Int = 10_000
 
+/// Lovelace every order holds on top of its swap and batcher fee: the minimum
+/// ADA of the output that takes the bought tokens to the owner. Batchers leave
+/// an order without it unfilled. It is fixed, so an order can neither get stuck
+/// for lack of it nor take more out of the vault.
+pub const order_output_deposit: Lovelace = 2_000_000
+
 /// The owner's limits, fixed when the spender is registered on the vault.
 pub type SwapLimits {
   /// Minswap V2 order validator.
@@ -172,7 +178,9 @@ fn order_swap(self: Transaction, l: SwapLimits, output: Output) -> Int {
       order.batcher_fee > 0,
       order.batcher_fee <= l.max_batcher_fee,
       within_slippage(minimum_receive, quote, l.max_slippage_bps),
-      assets.flatten(output.value) == [("", "", swap + order.batcher_fee)],
+      assets.flatten(output.value) == [
+        ("", "", swap + order.batcher_fee + order_output_deposit),
+      ],
     }
   swap
 }
