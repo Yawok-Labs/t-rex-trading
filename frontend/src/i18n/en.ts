@@ -31,6 +31,7 @@ export const en = {
     h1: ["The trading bot", "you run from X."],
     lead: "Post a swap. The bot trades it on Minswap with the ADA in your vault, and a Cardano contract keeps it inside fixed limits.",
     open: "Open dashboard",
+    only: "Anyone can look around and practise. For now, the bot trades only for its owner.",
     bot: "See the bot on X",
     code: "Code",
     nav: "Main",
@@ -128,7 +129,7 @@ export const en = {
   },
   guide: {
     commands: "Commands",
-    lead: "Mention the bot on X and write one command right after its name.",
+    lead: "Mention the bot on X and write one command right after its name. For now it obeys only its owner.",
     list: {
       swap: {
         does: "Buys MIN with ADA from the vault. The MIN goes to the owner’s wallet.",
@@ -171,7 +172,7 @@ export const en = {
       ],
       [
         "Why does the bot not answer me?",
-        "It only obeys the accounts its operator allows, today its owner’s, and ignores everyone else. It also skips posts older than 15 minutes and does not answer while it is switched off.",
+        "It only obeys the accounts its operator allows, today its owner’s, and ignores everyone else: X charges for every post it reads and answers. It also skips posts older than 15 minutes and does not answer while it is switched off.",
       ],
       [
         "How long does an order take?",
@@ -215,6 +216,11 @@ export const en = {
     vaultShown: "Vault shown",
     own: "Your vault",
     demo: "Project vault",
+    demoTitle: "Only its owner can trade this vault.",
+    demoText: (owner: string) =>
+      `The bot obeys ${owner} alone: X charges for every post it reads and answers. Everything you see here is live.`,
+    demoTry: "Practise a command",
+    demoProof: "See a real order on X",
     via: (provider: string) => `Preprod via ${provider}`,
     connect: "Connect wallet",
     disconnect: (wallet: string) => `Disconnect ${wallet}`,
@@ -248,6 +254,8 @@ export const en = {
     max: "Max",
     slippage: "Max slippage",
     least: "You get at least",
+    total: "Leaves the vault",
+    back: (fee: string, deposit: string) => `${fee} ADA fee, ${deposit} ADA come back`,
     amountError: (max: string) => `Enter up to ${max} ADA, with at most 6 decimals`,
     tooMuch: "The vault does not hold enough ADA for this order, its fee and its deposit",
     post: "Your post",
@@ -255,9 +263,11 @@ export const en = {
     copy: "Copy the post",
     copied: "Copied",
     send: "Post it on X",
-    noteDemo: "The bot answers its owner’s account only, while its operator has it running.",
+    practice: "Practise",
+    noteDemo: (owner: string) =>
+      `The bot ignores posts that are not from ${owner}. Practising sends nothing.`,
     noteOwn:
-      "The bot trades the project’s vault. To trade yours, its operator must load your record.",
+      "The bot trades only the project’s vault today, so it will not trade yours. Practising sends nothing.",
   },
   orders: {
     states: {
@@ -281,6 +291,8 @@ export const en = {
   },
   owner: {
     yours: "Your controls",
+    notTraded:
+      "You can open, fund and close a vault to test the contract. The bot will not trade it yet: today it serves only the project’s vault.",
     open: "Open your own vault",
     intro:
       "Connect a wallet set to the preprod testnet. You sign every deposit and withdrawal; the bot never gets your key.",
@@ -295,29 +307,43 @@ export const en = {
     first: "First deposit, in ADA",
     openButton: "Open vault",
     steps: {
-      config: "1 of 3: naming the bot. Sign in your wallet, then wait for the block.",
-      mint: "2 of 3: creating the vault with its limits. Sign again.",
-      deposit: "3 of 3: depositing your ADA. Sign one last time.",
+      config: "Register the bot",
+      mint: "Create the vault",
+      deposit: "Deposit your ADA",
     },
+    phases: {
+      prepare: {
+        title: () => "Preparing the transaction…",
+        detail: "There is nothing to sign yet.",
+      },
+      sign: {
+        title: (wallet: string) => `Sign now in ${wallet}`,
+        detail: "If its window did not open, click the wallet’s icon in your browser.",
+      },
+      confirm: {
+        title: () => "Signed. Waiting for Cardano…",
+        detail: "It usually takes under two minutes. Do not close or reload this page.",
+      },
+    },
+    nextSignature: "Then we will ask for the next signature.",
     opened: "Your vault is open. Save its record.",
     notOwner:
       "The connected wallet does not own the vault shown here. Switch vaults at the top, or connect the wallet that opened it.",
     depositLabel: "Deposit, in ADA",
     deposit: "Deposit",
-    depositing: "Sign the deposit in your wallet, then wait for the block.",
     deposited: (amount: string) => `${amount} ADA deposited.`,
     closeText:
       "Closing the vault returns everything to your wallet and ends the bot’s access for good. Orders already placed still pay you.",
     close: "Close vault",
     closeYes: "Yes, close it",
     closeNo: "Keep it open",
-    closing: "Sign in your wallet to take everything back.",
     closedDone: "Vault closed. Its funds are in your wallet.",
     checking: "Checking the record…",
     loaded: "Vault loaded.",
     seeTx: "See the transaction",
     recordText:
       "A vault can only be rebuilt from its record, a small public file. Keep a copy: without it this app cannot close the vault.",
+    loadText: "Did you open a vault before? Load the record you saved.",
     save: "Save this vault’s record",
     load: "Load a record",
   },

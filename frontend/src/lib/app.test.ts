@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 
 import { firstLanguage } from "../i18n";
 import { es } from "../i18n/es";
-import { EXAMPLES, placedReply, postUrl, preview, swapCommand } from "./command";
+import {
+  commandToTry,
+  EXAMPLES,
+  placedReply,
+  postUrl,
+  preview,
+  swapCommand,
+  tryUrl,
+} from "./command";
 import { AppError, errorText } from "./errors";
 import { formatAmount, readable } from "./format";
 import { DEMO_VAULT, loadOwnVault, parseRecord } from "./vaults";
@@ -19,6 +27,20 @@ describe("swapCommand", () => {
       ok: true,
       command: { kind: "swap", lovelace, target: "MIN", slippageBps },
     });
+  });
+});
+
+describe("practice links", () => {
+  it("carry the command to the practice box", () => {
+    const command = swapCommand(5_000_000n, 300);
+    expect(commandToTry(tryUrl(command))).toBe(command);
+    expect(commandToTry(tryUrl())).toBe("");
+  });
+
+  it("are told apart from other addresses, and survive a broken one", () => {
+    expect(commandToTry("#/how")).toBeUndefined();
+    expect(commandToTry("#/how/tryout")).toBeUndefined();
+    expect(commandToTry("#/how/try/%")).toBe("");
   });
 });
 

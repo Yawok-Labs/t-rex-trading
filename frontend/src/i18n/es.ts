@@ -32,6 +32,7 @@ export const es: Dict = {
     h1: ["El bot de trading", "que manejas desde X."],
     lead: "Publica un swap. El bot lo hace en Minswap con el ADA de tu vault, y un contrato de Cardano lo mantiene dentro de límites fijos.",
     open: "Abrir el panel",
+    only: "Cualquiera puede mirar y practicar. Por ahora, el bot solo opera para su dueño.",
     bot: "Ver el bot en X",
     code: "Código",
     nav: "Principal",
@@ -130,7 +131,7 @@ export const es: Dict = {
   },
   guide: {
     commands: "Comandos",
-    lead: "Menciona al bot en X y escribe un comando justo después de su nombre.",
+    lead: "Menciona al bot en X y escribe un comando justo después de su nombre. Por ahora solo obedece a su dueño.",
     list: {
       swap: {
         does: "Compra MIN con ADA del vault. Los MIN van a la wallet del dueño.",
@@ -172,7 +173,7 @@ export const es: Dict = {
       ],
       [
         "¿Por qué el bot no me responde?",
-        "Solo obedece a las cuentas que autoriza su operador, hoy la de su dueño, e ignora a las demás. También descarta los posts de hace más de 15 minutos y no responde mientras está apagado.",
+        "Solo obedece a las cuentas que autoriza su operador, hoy la de su dueño, e ignora a las demás: X cobra por cada post que lee y responde. También descarta los posts de hace más de 15 minutos y no responde mientras está apagado.",
       ],
       [
         "¿Cuánto tarda una orden?",
@@ -216,6 +217,11 @@ export const es: Dict = {
     vaultShown: "Vault que se muestra",
     own: "Tu vault",
     demo: "Vault del proyecto",
+    demoTitle: "Solo su dueño puede operar este vault.",
+    demoText: (owner) =>
+      `El bot obedece únicamente a ${owner}: X cobra por cada post que lee y responde. Todo lo que ves aquí es en vivo.`,
+    demoTry: "Practicar un comando",
+    demoProof: "Ver una orden real en X",
     via: (provider) => `Preprod por ${provider}`,
     connect: "Conectar wallet",
     disconnect: (wallet) => `Desconectar ${wallet}`,
@@ -250,6 +256,8 @@ export const es: Dict = {
     max: "Máx.",
     slippage: "Slippage máximo",
     least: "Recibes al menos",
+    total: "Sale del vault",
+    back: (fee, deposit) => `${fee} ADA de comisión, ${deposit} ADA vuelven`,
     amountError: (max) => `Escribe hasta ${max} ADA, con 6 decimales como máximo`,
     tooMuch: "El vault no tiene ADA suficiente para esta orden, su comisión y su depósito",
     post: "Tu post",
@@ -257,10 +265,10 @@ export const es: Dict = {
     copy: "Copiar el post",
     copied: "Copiado",
     send: "Publicar en X",
-    noteDemo:
-      "El bot solo responde a la cuenta de su dueño, y mientras su operador lo tenga encendido.",
+    practice: "Practicar",
+    noteDemo: (owner) => `El bot ignora los posts que no son de ${owner}. Practicar no envía nada.`,
     noteOwn:
-      "El bot opera el vault del proyecto. Para operar el tuyo, su operador debe cargar tu registro.",
+      "Hoy el bot solo opera el vault del proyecto, así que no operará el tuyo. Practicar no envía nada.",
   },
   orders: {
     states: {
@@ -284,6 +292,8 @@ export const es: Dict = {
   },
   owner: {
     yours: "Tus controles",
+    notTraded:
+      "Puedes abrir, fondear y cerrar un vault para probar el contrato. El bot todavía no lo operará: hoy solo atiende el vault del proyecto.",
     open: "Abre tu propio vault",
     intro:
       "Conecta una wallet en la red de pruebas preprod. Tú firmas cada depósito y cada retiro; el bot nunca recibe tu clave.",
@@ -298,29 +308,43 @@ export const es: Dict = {
     first: "Primer depósito, en ADA",
     openButton: "Abrir vault",
     steps: {
-      config: "1 de 3: se registra el bot. Firma en tu wallet y espera al bloque.",
-      mint: "2 de 3: se crea el vault con sus límites. Firma otra vez.",
-      deposit: "3 de 3: se deposita tu ADA. Firma por última vez.",
+      config: "Registrar el bot",
+      mint: "Crear el vault",
+      deposit: "Depositar tu ADA",
     },
+    phases: {
+      prepare: {
+        title: () => "Preparando la transacción…",
+        detail: "Todavía no tienes que firmar nada.",
+      },
+      sign: {
+        title: (wallet) => `Firma ahora en ${wallet}`,
+        detail: "Si no se abrió su ventana, pulsa el icono de la wallet en tu navegador.",
+      },
+      confirm: {
+        title: () => "Firmada. Esperando a Cardano…",
+        detail: "Suele tardar menos de dos minutos. No cierres ni recargues esta página.",
+      },
+    },
+    nextSignature: "Después te pediremos la siguiente firma.",
     opened: "Tu vault está abierto. Guarda su registro.",
     notOwner:
       "La wallet conectada no es la dueña del vault que se muestra. Cambia de vault arriba o conecta la wallet que lo abrió.",
     depositLabel: "Depósito, en ADA",
     deposit: "Depositar",
-    depositing: "Firma el depósito en tu wallet y espera al bloque.",
     deposited: (amount) => `${amount} ADA depositados.`,
     closeText:
       "Al cerrar el vault, todo vuelve a tu wallet y el bot pierde el acceso para siempre. Las órdenes ya enviadas te siguen pagando a ti.",
     close: "Cerrar vault",
     closeYes: "Sí, cerrarlo",
     closeNo: "Dejarlo abierto",
-    closing: "Firma en tu wallet para recuperarlo todo.",
     closedDone: "Vault cerrado. Sus fondos están en tu wallet.",
     checking: "Revisando el registro…",
     loaded: "Vault cargado.",
     seeTx: "Ver la transacción",
     recordText:
       "Un vault solo se puede reconstruir con su registro, un archivo público pequeño. Guarda una copia: sin él, esta app no puede cerrar el vault.",
+    loadText: "¿Ya abriste un vault? Carga el registro que guardaste.",
     save: "Guardar el registro de este vault",
     load: "Cargar un registro",
   },

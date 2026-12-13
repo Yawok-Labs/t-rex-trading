@@ -139,3 +139,30 @@ export async function loadAdaUsd(): Promise<Candle[]> {
     .map(([time, low, high, open, close, volume]) => ({ time, open, high, low, close, volume }))
     .sort((a, b) => a.time - b.time);
 }
+
+/**
+ * One label for the orders that would overlap on the chart: those less than `gap` seconds after the
+ * previous one. "Filled ×3" sits at the newest of them.
+ */
+export function groupLabels(
+  orders: readonly { time: number; text: string }[],
+  gap: number,
+): { time: number; text: string }[] {
+  const groups: { time: number; texts: string[] }[] = [];
+  for (const { time, text } of orders.toSorted((a, b) => a.time - b.time)) {
+    const last = groups.at(-1);
+    if (last !== undefined && time - last.time < gap) {
+      last.time = time;
+      last.texts.push(text);
+    } else groups.push({ time, texts: [text] });
+  }
+  return groups.map(({ time, texts }) => ({
+    time,
+    text: [...new Set(texts)]
+      .map((text) => {
+        const count = texts.filter((t) => t === text).length;
+        return count > 1 ? `${text} ×${count}` : text;
+      })
+      .join(", "),
+  }));
+}

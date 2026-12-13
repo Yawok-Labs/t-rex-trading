@@ -8,6 +8,12 @@ import { formatAmount } from "./format";
 /** The project's bot account on X. */
 export const BOT_USERNAME = "T_ReX_Trading";
 
+/** The only account the bot obeys today: X bills every post the bot reads and answers. */
+export const OWNER_USERNAME = "Anouk_Rimola";
+
+/** A post by the owner that became a filled order on preprod (see the README). */
+export const PROOF_URL = `https://x.com/${OWNER_USERNAME}/status/2132023526647632228`;
+
 /** Its replies: the bot only answers, so its posts tab is empty. */
 export const BOT_URL = `https://x.com/${BOT_USERNAME}/with_replies`;
 
@@ -19,6 +25,23 @@ export function swapCommand(lovelace: bigint, slippageBps: number): string {
 export function postUrl(command: string): string {
   const text = `@${BOT_USERNAME} ${command}`;
   return `https://x.com/intent/post?${new URLSearchParams({ text }).toString()}`;
+}
+
+const TRY = "#/how/try";
+
+/** The practice box with `command` filled in: the same parser as the bot, nothing is sent. */
+export function tryUrl(command?: string): string {
+  return command === undefined ? TRY : `${TRY}/${encodeURIComponent(command)}`;
+}
+
+/** The command a practice link carries; undefined if `hash` is not a practice link. */
+export function commandToTry(hash: string): string | undefined {
+  if (hash !== TRY && !hash.startsWith(`${TRY}/`)) return undefined;
+  try {
+    return decodeURIComponent(hash.slice(TRY.length + 1)).slice(0, 200);
+  } catch {
+    return ""; // a link cut in the middle of an escape
+  }
 }
 
 /** Posts to learn from: the first ones work, the rest show what the bot refuses. */

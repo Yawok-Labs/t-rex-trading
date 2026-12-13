@@ -1,5 +1,5 @@
 import { deserializeAddress, type UTxO } from "@meshsdk/core";
-import { type SyntheticEvent, useState } from "react";
+import { type SyntheticEvent, useEffect, useState } from "react";
 import {
   closeVaultParts,
   defaultSwapLimits,
@@ -16,9 +16,11 @@ import type { Chain } from "../lib/chain";
 import { AppError, errorText } from "../lib/errors";
 import { short, txUrl } from "../lib/format";
 import { blueprint, DEMO_VAULT, downloadRecord, parseRecord, saveOwnVault } from "../lib/vaults";
-import { type ConnectedWallet, connectWallet, walletChoices } from "../lib/wallet";
+import { type ConnectedWallet, connectWallet, type TxPhase, walletChoices } from "../lib/wallet";
 import { Icon } from "./Icon";
+import { Waiting, type Work } from "./Waiting";
 
+const OPEN_STEPS = ["config", "mint", "deposit"] as const;
 const MAX_DEPOSIT = 10_000n * 1_000_000n;
 
 function depositAmount(text: string): bigint {
@@ -31,6 +33,7 @@ function depositAmount(text: string): bigint {
 
 type Progress =
   | { kind: "busy"; text: string }
+  | { kind: "working"; work: Work }
   | { kind: "done"; text: string; tx?: string }
   | { kind: "error"; text: string };
 
@@ -53,18 +56,40 @@ export function Owner(p: {
   // The vault whose closing awaits confirmation: never carried over to another one.
   const [closingVault, setClosingVault] = useState<string>();
   const closing = closingVault === stored.scripts.walletHash;
-  const busy = progress?.kind === "busy";
+  const isDemo = stored === DEMO_VAULT;
+  const working = progress?.kind === "working";
+  const busy = progress?.kind === "busy" || working;
   const isOwner =
     wallet !== undefined &&
     deserializeAddress(wallet.address).pubKeyHash === stored.vault.ownerKeyHash;
 
-  const run = async (start: string, action: () => Promise<Progress>) => {
-    setProgress({ kind: "busy", text: start });
+  // Leaving halfway would hide how the transaction ends, or lose a new vault's record.
+  useEffect(() => {
+    if (!working) return undefined;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    addEventListener("beforeunload", warn);
+    return () => {
+      removeEventListener("beforeunload", warn);
+    };
+  }, [working]);
+
+  const run = async (start: string | Work, action: () => Promise<Progress>) => {
+    setProgress(
+      typeof start === "string" ? { kind: "busy", text: start } : { kind: "working", work: start },
+    );
     try {
       setProgress(await action());
     } catch (err) {
       setProgress({ kind: "error", text: errorText(err, texts) });
     }
+  };
+
+  /** A run of one transaction, and the callback that follows it. */
+  const single = (name: string): Work => ({ steps: [name], step: 0, phase: "prepare" });
+  const follow = (work: Work) => (phase: TxPhase) => {
+    setProgress({ kind: "working", work: { ...work, phase } });
   };
 
   const connect = (id: string, name: string) =>
@@ -76,16 +101,20 @@ export function Owner(p: {
   const open = (e: SyntheticEvent) => {
     e.preventDefault();
     if (wallet === undefined) return;
-    void run(t.steps.config, async () => {
+    const steps = OPEN_STEPS.map((s) => t.steps[s]);
+    const at = (step: number): Work => ({ steps, step, phase: "prepare" });
+    void run(at(0), async () => {
+      let step = 0;
       const record = await openVault({
-        owner: wallet,
+        owner: { ...wallet, submit: (parts) => wallet.submit(parts, follow(at(step))) },
         provider: chain.provider,
         blueprint: blueprint(),
         agentKeyHash: DEMO_VAULT.agentKeyHash,
         limits: defaultSwapLimits(wallet.address),
         lovelace: depositAmount(amount),
-        onStep: (step) => {
-          setProgress({ kind: "busy", text: t.steps[step] });
+        onStep: (name) => {
+          step = OPEN_STEPS.indexOf(name);
+          follow(at(step))("prepare");
         },
         save: saveOwnVault,
       });
@@ -104,10 +133,14 @@ export function Owner(p: {
   const deposit = (e: SyntheticEvent) => {
     e.preventDefault();
     if (wallet === undefined) return;
-    void run(t.depositing, async () => {
+    const work = single(t.deposit);
+    void run(work, async () => {
       const lovelace = depositAmount(amount);
       const { vault, scripts, datum } = await current();
-      const tx = await wallet.submit(depositParts({ scripts, walletUtxo: vault, datum, lovelace }));
+      const tx = await wallet.submit(
+        depositParts({ scripts, walletUtxo: vault, datum, lovelace }),
+        follow(work),
+      );
       p.onChanged();
       return { kind: "done", text: t.deposited(amount.trim()), tx };
     });
@@ -116,7 +149,8 @@ export function Owner(p: {
   const close = () => {
     if (wallet === undefined) return;
     setClosingVault(undefined);
-    void run(t.closing, async () => {
+    const work = single(t.close);
+    void run(work, async () => {
       const { vault, scripts, policy } = await current();
       const tx = await wallet.submit(
         closeVaultParts({
@@ -125,6 +159,7 @@ export function Owner(p: {
           ownerKeyHash: stored.vault.ownerKeyHash,
           spenderScripts: [policy],
         }),
+        follow(work),
       );
       p.onChanged();
       return { kind: "done", text: t.closedDone, tx };
@@ -160,6 +195,12 @@ export function Owner(p: {
   return (
     <section className="panel owner" aria-labelledby="owner-title">
       <h2 id="owner-title">{isOwner ? t.yours : t.open}</h2>
+
+      {!(isOwner && isDemo) && (
+        <p className="only">
+          <Icon name="lock" /> {t.notTraded}
+        </p>
+      )}
 
       {wallet === undefined && (
         <>
@@ -242,8 +283,9 @@ export function Owner(p: {
         </>
       )}
 
+      {progress?.kind === "working" && <Waiting work={progress.work} wallet={wallet?.name ?? ""} />}
       <p className={`progress ${progress?.kind ?? ""}`} aria-live="polite">
-        {progress?.text}{" "}
+        {progress !== undefined && "text" in progress && progress.text}{" "}
         {progress?.kind === "done" && progress.tx !== undefined && (
           <a href={txUrl(progress.tx)} target="_blank" rel="noreferrer">
             {t.seeTx}
@@ -252,17 +294,19 @@ export function Owner(p: {
       </p>
 
       <div className="record">
-        <p className="line">{t.recordText}</p>
+        <p className="line">{isDemo ? t.loadText : t.recordText}</p>
         <div className="row">
-          <button
-            type="button"
-            className="ghost"
-            onClick={() => {
-              downloadRecord(stored);
-            }}
-          >
-            {t.save}
-          </button>
+          {!isDemo && (
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => {
+                downloadRecord(stored);
+              }}
+            >
+              {t.save}
+            </button>
+          )}
           <label className="file" htmlFor="record">
             {t.load}
             <input

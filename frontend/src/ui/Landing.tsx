@@ -39,6 +39,9 @@ export function Landing(p: {
                   {t.landing.bot}
                 </a>
               </p>
+              <p className="only">
+                <Icon name="lock" /> {t.landing.only}
+              </p>
             </div>
           </div>
           <Film chain={p.chain} pool={p.pool} />
