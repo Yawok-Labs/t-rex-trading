@@ -4,6 +4,7 @@ export const PATHS = {
   orders: "M6 3h9l4 4v14H6zM9 11h7M9 15h7",
   shield: "M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM9 12l2 2 4-4",
   settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5",
+  lock: "M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 017 0v3",
   wallet: "M4 7h15v13H4zM4 7l11-4v4M15 12h6v4h-6z",
   arrow: "M4 12h15M13 6l6 6-6 6",
   down: "M12 5v14M6 13l6 6 6-6",

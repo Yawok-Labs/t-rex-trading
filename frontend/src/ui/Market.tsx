@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { useText } from "../i18n";
-import { poolCandles, type PoolPoint } from "../lib/market";
+import { groupLabels, poolCandles, type PoolPoint } from "../lib/market";
 import { type Loaded, useAdaUsd } from "../lib/useMarket";
 import type { VaultOrder } from "../lib/orders";
 import { type Mark, PriceChart } from "./PriceChart";
@@ -41,10 +41,12 @@ export function Market(p: { pool: Loaded<PoolPoint[]>; orders: VaultOrder[] | un
   const marks = useMemo<Mark[]>(
     () =>
       pair === "pool"
-        ? (p.orders ?? [])
-            .filter((o) => o.time >= now - days * DAY)
-            .map((o) => ({ time: o.time, text: t.orders.states[o.state], color: MARK }))
-            .reverse()
+        ? groupLabels(
+            (p.orders ?? [])
+              .filter((o) => o.time >= now - days * DAY)
+              .map((o) => ({ time: o.time, text: t.orders.states[o.state] })),
+            (days * DAY) / 8, // about the width of a label
+          ).map((label) => ({ ...label, color: MARK }))
         : [],
     [pair, p.orders, now, days, t],
   );

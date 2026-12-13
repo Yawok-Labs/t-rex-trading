@@ -213,6 +213,70 @@ button:disabled {
 .line:empty {
   display: none;
 }
+/* Who the bot obeys: said where a visitor could expect to trade. */
+.only {
+  display: flex;
+  gap: 0.5rem;
+  color: var(--soft);
+  font-size: max(0.92rem, 13px);
+}
+.only .icon {
+  margin-top: 0.15em;
+  color: var(--violet);
+}
+.ticket {
+  gap: 0.65rem;
+}
+.ticket .rows div {
+  padding-block: 0.35rem;
+}
+.ticket small {
+  display: block;
+}
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.choices a {
+  padding-inline: 0.5rem;
+}
+.actions + .only {
+  margin-top: 0.8rem;
+}
+.notice {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.2rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--violet);
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--violet) 10%, var(--panel));
+}
+/* A slow pulse between the two brand colours: it calls attention without flashing. */
+@media (prefers-reduced-motion: no-preference) {
+  .notice {
+    animation: notice 1.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes notice {
+  from {
+    border-color: var(--violet);
+    box-shadow: 0 0 0 1px var(--violet);
+  }
+  to {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 1px var(--gold);
+  }
+}
+.notice .icon {
+  color: var(--violet);
+}
+.notice p {
+  flex: 1 1 24rem;
+}
 .state {
   display: inline-flex;
   align-items: center;
@@ -1044,6 +1108,9 @@ button:disabled {
   grid-template-rows: auto minmax(0, 1fr) auto;
   align-content: stretch;
 }
+.overview:has(.notice) {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
 .ticker {
   grid-column: 1 / -1;
   display: flex;
@@ -1237,12 +1304,13 @@ button:disabled {
 }
 :is(.owner, .provider) label:not(.file) {
   display: grid;
+  grid-template-columns: minmax(0, 20rem);
+  max-width: 100%;
   gap: 0.4rem;
   color: var(--soft);
 }
 :is(.owner, .provider) :is(input:not([type="file"]), select) {
-  width: 20rem;
-  max-width: 100%;
+  width: 100%;
   min-height: 2.9rem;
   padding: 0.4rem 0.9rem;
   border: 1px solid var(--line);
@@ -1266,6 +1334,96 @@ button:disabled {
 .file:focus-within {
   outline: 2px solid var(--violet);
   outline-offset: 2px;
+}
+/* Sign now, or wait: what the owner has to do while a transaction is on its way */
+.waiting {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--violet);
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--violet) 10%, var(--panel));
+}
+.waiting.sign {
+  border-color: var(--gold);
+}
+.waiting ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--soft);
+}
+.waiting li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.waiting li i {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.85rem;
+  font-style: normal;
+}
+.waiting li.past {
+  color: var(--up);
+}
+.waiting li[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.waiting li[aria-current] i {
+  border-color: var(--violet);
+  background: var(--violet);
+  color: var(--night);
+}
+.now {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.now p {
+  flex: 1;
+}
+.now b,
+.now p span {
+  display: block;
+}
+.now b {
+  font-size: 1.1rem;
+}
+.now p span,
+.elapsed {
+  color: var(--soft);
+}
+.elapsed {
+  font-variant-numeric: tabular-nums;
+}
+.now > .icon {
+  width: 1.9rem;
+  height: 1.9rem;
+  color: var(--gold);
+  animation: nod 0.6s ease-in-out infinite alternate;
+}
+.spinner {
+  flex: none;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 3px solid color-mix(in srgb, var(--violet) 30%, transparent);
+  border-top-color: var(--violet);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
 }
 .progress {
   font-weight: 550;
@@ -1478,6 +1636,15 @@ button:disabled {
   .market .chart {
     flex: none;
     height: 20rem;
+  }
+  .overview:has(.notice) {
+    grid-template-rows: none;
+  }
+  .notice p {
+    flex-basis: 80%;
+  }
+  .notice a {
+    padding-block: 0.6rem;
   }
   .tag,
   .square,

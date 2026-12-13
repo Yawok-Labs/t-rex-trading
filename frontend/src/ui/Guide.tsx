@@ -1,10 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { lovelaceOf } from "t-rex-repo-off-chain";
 
 import logo from "../assets/logo.png";
 import { useText } from "../i18n";
 import type { Chain } from "../lib/chain";
-import { BOT_URL, BOT_USERNAME, EXAMPLES, placedReply, preview } from "../lib/command";
+import {
+  BOT_URL,
+  BOT_USERNAME,
+  commandToTry,
+  EXAMPLES,
+  placedReply,
+  preview,
+} from "../lib/command";
 import { errorText } from "../lib/errors";
 import { formatAmount, minAmount } from "../lib/format";
 import { useQuote } from "../lib/useQuote";
@@ -129,7 +136,16 @@ function TryIt(p: {
 
 export function Guide({ chain, data }: { chain: Chain | undefined; data: VaultData }) {
   const t = useText().guide;
-  const [command, setCommand] = useState<string>(EXAMPLES.good[0]);
+  const [command, setCommand] = useState<string>(() => {
+    const linked = commandToTry(location.hash);
+    return linked === undefined || linked === "" ? EXAMPLES.good[0] : linked;
+  });
+  // A practice link lands on the box, not on the map above it.
+  useEffect(() => {
+    if (commandToTry(location.hash) !== undefined) {
+      document.getElementById("try")?.scrollIntoView({ block: "center" });
+    }
+  }, []);
   const { swap, balance, help } = t.list;
   const commands = [
     {

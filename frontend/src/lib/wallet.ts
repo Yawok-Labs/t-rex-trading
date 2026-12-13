@@ -6,8 +6,12 @@ import { AppError } from "./errors";
 
 // The owner's CIP-30 browser wallet. It signs every owner transaction; the app never sees a key.
 
+/** What a transaction is waiting for: the app, the owner's signature, or the chain. */
+export type TxPhase = "prepare" | "sign" | "confirm";
+
 export interface ConnectedWallet extends VaultOwner {
   name: string;
+  submit(parts: PartEntry[], onPhase?: (phase: TxPhase) => void): Promise<string>;
 }
 
 /** Wallets that work on preprod, offered with a link when they are missing. */
@@ -37,9 +41,12 @@ export async function connectWallet(id: string, label: string, chain: Chain) {
   const address = await wallet.getChangeAddress();
   const builder = new TxBuilder({ network: "preprod", provider: chain.provider });
 
-  const submit = async (parts: PartEntry[]) => {
+  const submit = async (parts: PartEntry[], onPhase?: (phase: TxPhase) => void) => {
+    onPhase?.("prepare");
     const built = await builder.build(parts, { payer: wallet });
+    onPhase?.("sign");
     await built.sign();
+    onPhase?.("confirm");
     await built.submit();
     const hash = built.txHash;
     const indexed = async () => (await chain.provider.fetchUTxOs(hash)).length > 0;

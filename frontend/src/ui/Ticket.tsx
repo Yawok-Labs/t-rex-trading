@@ -3,7 +3,7 @@ import { ORDER_OUTPUT_DEPOSIT, parseAda, parseCommand } from "t-rex-repo-off-cha
 
 import { useText } from "../i18n";
 import type { Chain } from "../lib/chain";
-import { BOT_USERNAME, postUrl, swapCommand } from "../lib/command";
+import { BOT_USERNAME, OWNER_USERNAME, postUrl, swapCommand, tryUrl } from "../lib/command";
 import { errorText } from "../lib/errors";
 import { formatAmount, minAmount, readable } from "../lib/format";
 import { useQuote } from "../lib/useQuote";
@@ -17,7 +17,9 @@ const VAULT_KEEPS = 5_000_000n;
 function post(lovelace: bigint, bps: number) {
   const command = swapCommand(lovelace, bps);
   const text = `@${BOT_USERNAME} ${command}`;
-  return parseCommand(text).ok ? { text, url: postUrl(command) } : undefined;
+  return parseCommand(text).ok
+    ? { text, url: postUrl(command), practice: tryUrl(command) }
+    : undefined;
 }
 
 /** Writes the order, quotes it on the live pool and hands it to X. */
@@ -113,6 +115,19 @@ export function Ticket(p: {
           <dt>{t.ticket.least}</dt>
           <dd>{price === undefined ? blank : minAmount(price.minimum)}</dd>
         </div>
+        <div>
+          <dt>
+            {t.ticket.total}{" "}
+            <small>
+              {t.ticket.back(readable(p.maxBatcherFee, 6), readable(ORDER_OUTPUT_DEPOSIT, 6))}
+            </small>
+          </dt>
+          <dd>
+            {lovelace === undefined
+              ? "–"
+              : `${readable(lovelace + p.maxBatcherFee + ORDER_OUTPUT_DEPOSIT, 6)} ADA`}
+          </dd>
+        </div>
       </dl>
       <p id="problem" className="line bad" aria-live="polite">
         {problem}
@@ -137,16 +152,24 @@ export function Ticket(p: {
           <span className="sr">{copied === order?.text ? t.ticket.copied : t.ticket.copy}</span>
         </button>
       </div>
+      <p className="only">
+        <Icon name="lock" />
+        {p.ownVault ? t.ticket.noteOwn : t.ticket.noteDemo(`@${OWNER_USERNAME}`)}
+      </p>
       {order === undefined ? (
         <button type="button" className="button" disabled>
-          {t.ticket.send}
+          {t.ticket.practice}
         </button>
       ) : (
-        <a className="button" href={order.url} target="_blank" rel="noreferrer">
-          {t.ticket.send} <Icon name="open" />
-        </a>
+        <div className="choices">
+          <a className="button" href={order.practice}>
+            {t.ticket.practice} <Icon name="arrow" />
+          </a>
+          <a className="ghost" href={order.url} target="_blank" rel="noreferrer">
+            {t.ticket.send} <Icon name="open" />
+          </a>
+        </div>
       )}
-      <p className="line">{p.ownVault ? t.ticket.noteOwn : t.ticket.noteDemo}</p>
     </section>
   );
 }

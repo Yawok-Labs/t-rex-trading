@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { poolCandles, poolPoint } from "./market";
+import { poolCandles, poolPoint, groupLabels } from "./market";
 
 const units = { authen: "authen", lp: "lp", token: "min" };
 const amount = (o: Record<string, string>) =>
@@ -40,5 +40,23 @@ describe("poolCandles", () => {
       { time: 30, open: 1.1, high: 1.1, low: 1.1, close: 1.1, volume: 0 },
     ]);
     expect(poolCandles([], 0, 49, 10)).toEqual([]);
+  });
+});
+
+describe("groupLabels", () => {
+  const filled = (time: number) => ({ time, text: "Filled" });
+
+  it("joins the orders whose labels would overlap, at the newest one", () => {
+    expect(groupLabels([filled(130), filled(100), filled(120)], 50)).toEqual([
+      { time: 130, text: "Filled ×3" },
+    ]);
+  });
+
+  it("keeps distant orders apart and names every result", () => {
+    expect(groupLabels([filled(0), filled(100), { time: 110, text: "Waiting" }], 50)).toEqual([
+      { time: 0, text: "Filled" },
+      { time: 110, text: "Filled, Waiting" },
+    ]);
+    expect(groupLabels([], 50)).toEqual([]);
   });
 });

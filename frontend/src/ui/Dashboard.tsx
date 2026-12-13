@@ -3,7 +3,7 @@ import { lovelaceOf, type StoredDeployment } from "t-rex-repo-off-chain";
 
 import { useText } from "../i18n";
 import { type Chain, PROVIDERS, type ProviderSettings, saveSettings } from "../lib/chain";
-import { BOT_URL, BOT_USERNAME } from "../lib/command";
+import { BOT_URL, BOT_USERNAME, OWNER_USERNAME, PROOF_URL, tryUrl } from "../lib/command";
 import { errorText } from "../lib/errors";
 import { addressUrl, readable, short } from "../lib/format";
 import type { PoolPoint } from "../lib/market";
@@ -108,7 +108,7 @@ export function Dashboard(p: {
             {wallet === undefined ? t.connect : short(wallet.address, 9, 4)}
             {wallet !== undefined && <Icon name="no" />}
           </button>
-          <button type="button" className="square" onClick={p.onRefresh}>
+          <button type="button" className="square" title={t.refresh} onClick={p.onRefresh}>
             <Icon name="refresh" />
             <span className="sr">{t.refresh}</span>
           </button>
@@ -133,6 +133,18 @@ export function Dashboard(p: {
         )}
 
         <div className="page overview" hidden={page !== "overview"}>
+          {isDemo && (
+            <section className="notice" aria-label={t.demo}>
+              <Icon name="lock" />
+              <p>
+                <b>{t.demoTitle}</b> {t.demoText(`@${OWNER_USERNAME}`)}
+              </p>
+              <a href={tryUrl()}>{t.demoTry}</a>
+              <a href={PROOF_URL} target="_blank" rel="noreferrer">
+                {t.demoProof}
+              </a>
+            </section>
+          )}
           <dl className="ticker">
             <div>
               <dt>{isDemo ? t.demo : t.own}</dt>
