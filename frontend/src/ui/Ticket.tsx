@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { parseAda, parseCommand } from "t-rex-repo-off-chain";
+import { ORDER_OUTPUT_DEPOSIT, parseAda, parseCommand } from "t-rex-repo-off-chain";
 
 import { useText } from "../i18n";
 import type { Chain } from "../lib/chain";
@@ -40,7 +40,8 @@ export function Ticket(p: {
   } catch {
     lovelace = undefined;
   }
-  const spare = p.balance === undefined ? 0n : p.balance - p.maxBatcherFee - VAULT_KEEPS;
+  const spare =
+    p.balance === undefined ? 0n : p.balance - p.maxBatcherFee - ORDER_OUTPUT_DEPOSIT - VAULT_KEEPS;
   const max = spare < p.maxSwap ? spare : p.maxSwap;
   const short = lovelace !== undefined && p.balance !== undefined && lovelace > spare;
   const quote = useQuote(p.chain, lovelace, bps);

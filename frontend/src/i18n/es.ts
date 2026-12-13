@@ -176,7 +176,7 @@ export const es: Dict = {
       ],
       [
         "¿Cuánto tarda una orden?",
-        "El bot solo pone la orden. Minswap la ejecuta cuando su batcher la toma, y en esta red de pruebas eso ha llegado a tardar más de 13 horas.",
+        "El bot solo pone la orden. Minswap la ejecuta cuando su batcher la toma, en esta red de pruebas normalmente en un par de minutos.",
       ],
       [
         "¿Qué pasa si el precio se mueve?",
@@ -184,7 +184,7 @@ export const es: Dict = {
       ],
       [
         "¿Cuánto cuesta una orden?",
-        "2 ADA para el batcher de Minswap, aparte de lo que vendes. La comisión del pool ya está incluida en la cotización, y la de la red la paga el bot.",
+        "2 ADA para el batcher de Minswap, aparte de lo que vendes. Otros 2 ADA viajan con la orden y llegan a tu wallet junto con los MIN. La comisión del pool ya está incluida en la cotización, y la de la red la paga el bot.",
       ],
       ["¿Dónde están los MIN que compré?", "En la wallet del dueño. El vault solo guarda ADA."],
       [
@@ -251,7 +251,7 @@ export const es: Dict = {
     slippage: "Slippage máximo",
     least: "Recibes al menos",
     amountError: (max) => `Escribe hasta ${max} ADA, con 6 decimales como máximo`,
-    tooMuch: "El vault no tiene ADA suficiente para esta orden y su comisión",
+    tooMuch: "El vault no tiene ADA suficiente para esta orden, su comisión y su depósito",
     post: "Tu post",
     noPost: "Corrige la cantidad para ver el post",
     copy: "Copiar el post",
