@@ -50,6 +50,7 @@ Addresses and every other transaction are in
 We propose a fee of **0.5 % per filled swap, with a 1 ADA minimum**, and no subscription. A 500 ADA swap
 would bring in about $0.31 against $0.11 of variable costs. It is a proposal: the bot charges nothing
 today. Costs, assumptions and scenarios: [`docs/business-model.md`](docs/business-model.md).
+The pitch, in ten slides: [`docs/pitch.pdf`](docs/pitch.pdf).
 
 ## Quick start
 
@@ -78,7 +79,7 @@ t-rex-repo/
 ├── devnet/       # Local throwaway chain for the end-to-end tests (Yaci DevKit)
 ├── blueprint/    # CIP-57 Plutus blueprint, written by the on-chain build
 ├── spec/         # What each part does and why it is safe
-└── docs/         # Business model and notes from experiments on preprod
+└── docs/         # Pitch, business model and notes from experiments on preprod
 ```
 
 The vault itself is the smart wallet of IOG's

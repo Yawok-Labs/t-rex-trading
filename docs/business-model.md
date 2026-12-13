@@ -64,7 +64,7 @@ assume 500 ADA per swap, ten swaps per user and month, and 95 % of attempts fill
 | 1 %                         | $518,000         | 8,288  | 829   | $2,590  | $1,592                    |
 | 5 %                         | $2,590,000       | 41,440 | 4,144 | $12,950 | $7,961                    |
 
-Three orders have been placed since the output deposit was fixed, and all three filled. That is too
+Four orders have been placed since the output deposit was fixed, and all four filled. That is too
 few to estimate a real fill rate.
 
 ## How we would collect the fee
