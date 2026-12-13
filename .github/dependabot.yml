@@ -15,3 +15,11 @@ updates:
     ignore:
       - dependency-name: "@meshsdk/*"
       - dependency-name: "@contracts-library/*"
+  - package-ecosystem: npm
+    directory: /frontend
+    target-branch: develop
+    schedule:
+      interval: weekly
+    # Must match off-chain/: both run on one copy of Mesh.
+    ignore:
+      - dependency-name: "@meshsdk/*"

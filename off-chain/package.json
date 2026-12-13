@@ -14,10 +14,12 @@
     "./node": {
       "types": "./dist/node.d.ts",
       "import": "./dist/node.js"
-    }
+    },
+    "./deployments/preprod-vault.json": "./deployments/preprod-vault.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "deployments"
   ],
   "engines": {
     "node": ">=22"

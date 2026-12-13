@@ -88,7 +88,9 @@ async function swap(args: string[]): Promise<void> {
   await built.sign();
   await built.submit();
   console.log(`order submitted: ${built.txHash}`);
-  console.log(`  locked: ${ada(MinswapV2Client.lockedLovelace(order))} (swap + max batcher fee)`);
+  console.log(
+    `  locked: ${ada(MinswapV2Client.lockedLovelace(order))} (swap + max batcher fee + output deposit)`,
+  );
   console.log(`  minimum receive: ${q.minimumReceive} MIN, expected ${q.expectedOut}`);
   await waitForTx(provider, built.txHash);
   console.log("order is on chain; a batcher executes it later. Check with: status <txHash>");
@@ -111,7 +113,12 @@ async function status(args: string[]): Promise<void> {
       if (s.spentBy === undefined) {
         console.log("spent; the spending transaction is not indexed yet");
       } else {
-        console.log(s.byBatch ? "executed by a batch" : "spent (cancelled or refunded)");
+        const text = {
+          filled: "filled: the owner received the token",
+          refunded: "refunded by a batch: the pool no longer gave the order's minimum",
+          cancelled: "cancelled by its owner",
+        };
+        console.log(s.settlement === undefined ? "spent" : text[s.settlement]);
         console.log(`  spent by: ${s.spentBy}`);
       }
       break;

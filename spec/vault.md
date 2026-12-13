@@ -6,7 +6,8 @@ itself. The vault is a smart wallet from the IOG
 [contracts-library](https://github.com/input-output-hk/contracts-library)
 (beta, not audited), used as published: this project adds no code to the
 wallet validator. What the agent may do with a spend is narrowed further by
-delegated spender scripts registered on the wallet.
+delegated spender scripts registered on the wallet (see
+[`swap_policy.md`](swap_policy.md)).
 
 ## Actors
 

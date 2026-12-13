@@ -32,7 +32,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: off-chain/package-lock.json
+          cache-dependency-path: |
+            off-chain/package-lock.json
+            frontend/package-lock.json
 
       - uses: aiken-lang/setup-aiken@v1
         with:
@@ -41,6 +43,10 @@ jobs:
       - name: Install off-chain dependencies
         run: npm ci --no-fund --no-audit
         working-directory: off-chain
+
+      - name: Install frontend dependencies
+        run: npm ci --no-fund --no-audit
+        working-directory: frontend
 
       - name: Build (produces the blueprint the type check reads)
         run: just build
@@ -61,7 +67,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: off-chain/package-lock.json
+          cache-dependency-path: |
+            off-chain/package-lock.json
+            frontend/package-lock.json
 
       - uses: aiken-lang/setup-aiken@v1
         with:
@@ -88,6 +96,10 @@ jobs:
       - name: Install off-chain dependencies
         run: npm ci --no-fund --no-audit
         working-directory: off-chain
+
+      - name: Install frontend dependencies
+        run: npm ci --no-fund --no-audit
+        working-directory: frontend
 
       - name: Build
         run: just build
